@@ -1,0 +1,100 @@
+---
+title: "MiniMax audio guide"
+description: "Generate an MP3, select a system voice, synthesize long documents, and transcribe audio with subtitles."
+---
+
+Create an INB API key in the [token console](https://api.getinfinityblue.com/console/token) and select **MiniMax 语音** (`minimax-audio`). The examples use Bash, curl and jq.
+
+```bash
+export INB_BASE='https://api.getinfinityblue.com'
+read -rsp 'INB API key: ' INB_TOKEN; echo
+inb() {
+  local path="$1"
+  shift
+  curl --silent --show-error --fail-with-body \
+    -H "Authorization: Bearer $INB_TOKEN" "$INB_BASE$path" "$@"
+}
+```
+
+
+## Generate your first MP3
+
+Start with `speech-2.8-turbo` for quick previews or choose HD for quality-focused narration. The 2.8, 2.6 and 02 families each have Turbo and HD models. A synchronous request accepts up to 10,000 text characters and returns a download URL.
+
+```bash
+inb /minimax/v1/t2a_v2 -H 'Content-Type: application/json' -d '{
+  "model": "speech-2.8-turbo",
+  "text": "你好，欢迎试听。",
+  "voice_setting": {"voice_id": "male-qn-qingse", "speed": 1},
+  "audio_setting": {"format": "mp3"},
+  "stream": false,
+  "output_format": "url",
+  "subtitle_enable": true
+}' > speech.json &&
+curl -fsSL "$(jq -er '.data.audio' speech.json)" -o speech.mp3
+```
+Play `speech.mp3` locally. Download the audio and optional `data.subtitle_file` from their signed URLs without sending the INB key. Synchronous output uses a non-streaming URL. To change voices, list the system catalogue and pass a returned `voice_id` in the next synthesis request.
+
+```bash
+inb /minimax/v1/get_voice -H 'Content-Type: application/json' \
+  -d '{"voice_type":"system"}' |
+  jq -r '.system_voice[] | [.voice_id, (.voice_name // "")] | @tsv'
+```
+
+
+## Submit a document, poll and download
+
+Pass up to 100,000 billing characters inline as `text`, or upload a document first and pass the returned `file.file_id` from the same INB account. Supply exactly one of `text` and `text_file_id`. This example uses a TXT file.
+
+```bash
+printf '%s' '欢迎试听。' > script.txt
+inb /minimax/v1/files/upload -F purpose=t2a_async_input \
+  -F 'file=@script.txt' > upload.json &&
+FILE_ID=$(jq -er '.file.file_id' upload.json) &&
+jq -n --arg f "$FILE_ID" '{model:"speech-2.8-turbo",text_file_id:$f,audio_setting:{format:"mp3"}}' |
+  inb /minimax/v1/t2a_async_v2 -H 'Content-Type: application/json' -d @- > task.json
+```
+Save `task.json`. Poll the returned `query_path`, then fetch `download_path` with your INB key when the task succeeds. Both paths are relative to the site origin. The MP3 example downloads as a TAR archive.
+
+```bash
+fetch_audio() {
+  local query state output
+  query=$(jq -er '.query_path' task.json) || return 1
+  while true; do
+    inb "$query" > status.json || return 1
+    state=$(jq -er '.status' status.json) || return 1
+    case "$state" in
+      Processing) sleep 8 ;;
+      Success)
+        output=$(jq -er '.download_path' status.json) || return 1
+        inb "$output" -o result.tar && tar -tf result.tar
+        return ;;
+      Failed) jq -r '.base_resp.status_msg' status.json >&2; return 1 ;;
+      *) cat status.json >&2; return 1 ;;
+    esac
+  done
+}
+fetch_audio
+```
+If polling is interrupted, resume with the saved task. If submission times out, check the task log before submitting again.
+
+## Transcribe audio and save subtitles
+
+Upload one audio file up to 50 MB and 500 seconds long. Choose `response_format=json` for text and duration, or `verbose_json` for speaker labels and segments. Add `timestamp_level=word` for word-level timestamps. This example transcribes the MP3 above and saves an SRT file.
+
+```bash
+inb /minimax/v1/speech_to_text -H 'language: zh' \
+  -F model=asr-1.0 -F 'file=@speech.mp3' \
+  -F response_format=verbose_json -F subtitle_export=srt > transcript.json &&
+jq -er '.text' transcript.json &&
+jq -ej '.subtitles' transcript.json > transcript.srt
+```
+For WebVTT, change `subtitle_export` to `vtt` and use the `.vtt` extension. The returned `duration` is in seconds.
+
+## Billing and model permissions
+
+Synthesis is billed per input character unit. A Chinese character counts as two units, and a space or punctuation mark generally counts as one. Transcription is billed by measured audio seconds. Voice lookup and document upload are free. See [live model pricing](https://api.getinfinityblue.com/pricing/speech-2.8-turbo).
+
+Upload UTF-8 TXT files or ZIP archives of TXT files, up to 20 MB per upload. Each document supports up to 100,000 billing units, with one million total per ZIP. TXT reservations use the byte size, capped at 100,000 units. ZIP tasks reserve one million units. Transcription reserves 500 seconds per request. Final charges use actual usage. For short scripts, TXT requires less available balance.
+
+If your key has a model allowlist, enable your chosen TTS model, `asr-1.0` for transcription, `minimax-system-voices` for the catalogue and `minimax-speech-file` for uploads as needed.

@@ -1,0 +1,631 @@
+openapi: 3.1.0
+info:
+  title: InfinityBlue · MiniMax Audio
+  version: 0.3.1
+  description: Use an INB key in the minimax-audio group for synthesis, transcription and voice discovery.
+servers:
+- url: https://api.getinfinityblue.com
+security:
+- bearerAuth: []
+tags:
+- name: MiniMax Audio
+  description: MiniMax China speech services
+paths:
+  /minimax/v1/t2a_v2:
+    post:
+      tags:
+      - MiniMax Audio
+      operationId: minimaxSynthesizeSpeech
+      summary: Synthesize speech
+      description: Synthesize up to 10,000 text characters per request. Download data.audio directly from its signed
+        URL without the INB key. See the [audio guide](/guides/minimax-audio).
+      x-mint:
+        metadata:
+          title: Synthesize speech
+          sidebarTitle: Synthesize speech
+        content: Synthesize up to 10,000 text characters per request. Download data.audio directly from its signed URL
+          without the INB key. See the [audio guide](/guides/minimax-audio).
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SyncResult'
+        '400':
+          $ref: '#/components/responses/Error400'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '429':
+          $ref: '#/components/responses/Error429'
+        '500':
+          $ref: '#/components/responses/Error500'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SyncInput'
+            example:
+              model: speech-2.8-turbo
+              text: 你好，欢迎试听。
+              voice_setting:
+                voice_id: male-qn-qingse
+              audio_setting:
+                format: mp3
+              output_format: url
+  /minimax/v1/t2a_async_v2:
+    post:
+      tags:
+      - MiniMax Audio
+      operationId: minimaxCreateSpeechTask
+      summary: Create a long-form speech task
+      description: Supply either text or text_file_id. Inline text supports up to 100,000 billing characters. Save query_path
+        for polling. Each submission creates a task. See the [audio guide](/guides/minimax-audio).
+      x-mint:
+        metadata:
+          title: Create a long-form speech task
+          sidebarTitle: Create a long-form speech task
+        content: Supply either text or text_file_id. Inline text supports up to 100,000 billing characters. Save query_path
+          for polling. Each submission creates a task. See the [audio guide](/guides/minimax-audio).
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CreatedTask'
+        '400':
+          $ref: '#/components/responses/Error400'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '429':
+          $ref: '#/components/responses/Error429'
+        '500':
+          $ref: '#/components/responses/Error500'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AsyncInput'
+            example:
+              model: speech-2.8-turbo
+              text: 你好，欢迎试听。
+              voice_setting:
+                voice_id: male-qn-qingse
+              audio_setting:
+                format: mp3
+  /minimax/v1/query/t2a_async_query_v2/{task_id}:
+    get:
+      tags:
+      - MiniMax Audio
+      operationId: minimaxGetSpeechTask
+      summary: Get speech task status
+      description: Follow the returned query_path. On Success use download_path. On Failed read base_resp.status_msg.
+        See the [audio guide](/guides/minimax-audio).
+      x-mint:
+        metadata:
+          title: Get speech task status
+          sidebarTitle: Get speech task status
+        content: Follow the returned query_path. On Success use download_path. On Failed read base_resp.status_msg. See
+          the [audio guide](/guides/minimax-audio).
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TaskStatus'
+        '400':
+          $ref: '#/components/responses/Error400'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '429':
+          $ref: '#/components/responses/Error429'
+        '500':
+          $ref: '#/components/responses/Error500'
+      parameters:
+      - name: task_id
+        in: path
+        required: true
+        schema:
+          type: string
+        example: task_EXAMPLE
+        description: The string task ID returned by INB.
+  /v1/tasks/{task_id}/artifacts/audio/content:
+    get:
+      tags:
+      - MiniMax Audio
+      operationId: minimaxDownloadSpeech
+      summary: Download async speech output
+      description: Use a key from the same INB account with the download_path from a successful task. The MP3 example
+        returns a binary TAR archive containing the audio. See the [audio guide](/guides/minimax-audio).
+      x-mint:
+        metadata:
+          title: Download async speech output
+          sidebarTitle: Download async speech output
+        content: Use a key from the same INB account with the download_path from a successful task. The MP3 example returns
+          a binary TAR archive containing the audio. See the [audio guide](/guides/minimax-audio).
+      responses:
+        '200':
+          description: Success
+          content:
+            application/octet-stream:
+              schema:
+                type: string
+                format: binary
+        '400':
+          $ref: '#/components/responses/Error400'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '429':
+          $ref: '#/components/responses/Error429'
+        '500':
+          $ref: '#/components/responses/Error500'
+      parameters:
+      - name: task_id
+        in: path
+        required: true
+        schema:
+          type: string
+        example: task_EXAMPLE
+        description: The string task ID returned by INB.
+  /minimax/v1/files/upload:
+    post:
+      tags:
+      - MiniMax Audio
+      operationId: minimaxUploadSpeechInput
+      summary: Upload a synthesis document
+      description: Upload a UTF-8 TXT or a ZIP containing TXT files, up to 20 MB. Pass file.file_id back as text_file_id.
+        ZIP synthesis reserves one million billing characters. Use TXT for small inputs. See the [audio guide](/guides/minimax-audio).
+      x-mint:
+        metadata:
+          title: Upload a synthesis document
+          sidebarTitle: Upload a synthesis document
+        content: Upload a UTF-8 TXT or a ZIP containing TXT files, up to 20 MB. Pass file.file_id back as text_file_id.
+          ZIP synthesis reserves one million billing characters. Use TXT for small inputs. See the [audio guide](/guides/minimax-audio).
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UploadedFile'
+        '400':
+          $ref: '#/components/responses/Error400'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '429':
+          $ref: '#/components/responses/Error429'
+        '500':
+          $ref: '#/components/responses/Error500'
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              properties:
+                purpose:
+                  type: string
+                  enum:
+                  - t2a_async_input
+                file:
+                  type: string
+                  format: binary
+                  description: Select a local document.
+              required:
+              - purpose
+              - file
+            example:
+              purpose: t2a_async_input
+              file: script.txt
+  /minimax/v1/speech_to_text:
+    post:
+      tags:
+      - MiniMax Audio
+      operationId: minimaxTranscribeAudio
+      summary: Transcribe audio and export subtitles
+      description: Upload one audio file up to 50 MB and 500 seconds. Set subtitle_export to srt or vtt to include subtitles
+        in the JSON response. Duration is in seconds. See the [audio guide](/guides/minimax-audio).
+      x-mint:
+        metadata:
+          title: Transcribe audio and export subtitles
+          sidebarTitle: Transcribe audio and export subtitles
+        content: Upload one audio file up to 50 MB and 500 seconds. Set subtitle_export to srt or vtt to include subtitles
+          in the JSON response. Duration is in seconds. See the [audio guide](/guides/minimax-audio).
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Transcript'
+        '400':
+          $ref: '#/components/responses/Error400'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '429':
+          $ref: '#/components/responses/Error429'
+        '500':
+          $ref: '#/components/responses/Error500'
+      parameters:
+      - name: language
+        in: header
+        schema:
+          type: string
+        example: zh
+        description: Optional language hint.
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              properties:
+                model:
+                  type: string
+                  enum:
+                  - asr-1.0
+                file:
+                  type: string
+                  format: binary
+                response_format:
+                  type: string
+                  enum:
+                  - json
+                  - verbose_json
+                timestamp_level:
+                  type: string
+                  enum:
+                  - sentence
+                  - word
+                stream:
+                  type: boolean
+                  enum:
+                  - false
+                subtitle_export:
+                  type: string
+                  enum:
+                  - srt
+                  - vtt
+              required:
+              - model
+              - file
+            example:
+              model: asr-1.0
+              file: speech.mp3
+              response_format: verbose_json
+              subtitle_export: srt
+  /minimax/v1/get_voice:
+    post:
+      tags:
+      - MiniMax Audio
+      operationId: minimaxListSystemVoices
+      summary: List system voices
+      description: List available system voices at no charge. Pass the returned voice_id as voice_setting.voice_id in
+        a synthesis request. See the [audio guide](/guides/minimax-audio).
+      x-mint:
+        metadata:
+          title: List system voices
+          sidebarTitle: List system voices
+        content: List available system voices at no charge. Pass the returned voice_id as voice_setting.voice_id in a
+          synthesis request. See the [audio guide](/guides/minimax-audio).
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Voices'
+        '400':
+          $ref: '#/components/responses/Error400'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '429':
+          $ref: '#/components/responses/Error429'
+        '500':
+          $ref: '#/components/responses/Error500'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                voice_type:
+                  type: string
+                  enum:
+                  - system
+            example:
+              voice_type: system
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+  schemas:
+    BaseResponse:
+      type: object
+      properties:
+        status_code:
+          type: integer
+        status_msg:
+          type: string
+    ErrorResponse:
+      type: object
+      properties:
+        code:
+          type: string
+        message:
+          type: string
+        base_resp:
+          $ref: '#/components/schemas/BaseResponse'
+    TtsModel:
+      type: string
+      enum:
+      - speech-2.8-turbo
+      - speech-2.8-hd
+      - speech-2.6-turbo
+      - speech-2.6-hd
+      - speech-02-turbo
+      - speech-02-hd
+    VoiceSetting:
+      type: object
+      properties:
+        voice_id:
+          type: string
+          default: male-qn-qingse
+        speed:
+          type: number
+        vol:
+          type: number
+        pitch:
+          type: integer
+    AudioSetting:
+      type: object
+      properties:
+        format:
+          type: string
+          example: mp3
+        sample_rate:
+          type: integer
+        bitrate:
+          type: integer
+        channel:
+          type: integer
+    SyncInput:
+      type: object
+      properties:
+        model:
+          $ref: '#/components/schemas/TtsModel'
+        text:
+          type: string
+          maxLength: 10000
+        voice_setting:
+          $ref: '#/components/schemas/VoiceSetting'
+        audio_setting:
+          $ref: '#/components/schemas/AudioSetting'
+        language_boost:
+          type: string
+        pronunciation_dict:
+          type: object
+        timbre_weights:
+          type: array
+          items:
+            type: object
+            properties:
+              voice_id:
+                type: string
+              weight:
+                type: number
+        voice_modify:
+          type: object
+        aigc_watermark:
+          type: boolean
+        stream:
+          type: boolean
+          enum:
+          - false
+        output_format:
+          type: string
+          enum:
+          - url
+        subtitle_enable:
+          type: boolean
+        subtitle_type:
+          type: string
+      required:
+      - model
+      - text
+    AsyncInput:
+      type: object
+      properties:
+        model:
+          $ref: '#/components/schemas/TtsModel'
+        text:
+          type: string
+        voice_setting:
+          $ref: '#/components/schemas/VoiceSetting'
+        audio_setting:
+          $ref: '#/components/schemas/AudioSetting'
+        language_boost:
+          type: string
+        pronunciation_dict:
+          type: object
+        timbre_weights:
+          type: array
+          items:
+            type: object
+            properties:
+              voice_id:
+                type: string
+              weight:
+                type: number
+        voice_modify:
+          type: object
+        aigc_watermark:
+          type: boolean
+        text_file_id:
+          type: string
+          description: The file.file_id from a document uploaded by this INB account.
+      required:
+      - model
+      oneOf:
+      - required:
+        - text
+      - required:
+        - text_file_id
+    SyncResult:
+      type: object
+      properties:
+        base_resp:
+          $ref: '#/components/schemas/BaseResponse'
+        data:
+          type: object
+          properties:
+            audio:
+              type: string
+              format: uri
+            subtitle_file:
+              type: string
+              format: uri
+        extra_info:
+          type: object
+          properties:
+            usage_characters:
+              type: integer
+            audio_length:
+              type: number
+              description: Milliseconds.
+    CreatedTask:
+      type: object
+      properties:
+        task_id:
+          type: string
+        query_path:
+          type: string
+        usage_characters:
+          type: integer
+        base_resp:
+          $ref: '#/components/schemas/BaseResponse'
+      required:
+      - task_id
+      - query_path
+    TaskStatus:
+      type: object
+      properties:
+        task_id:
+          type: string
+        status:
+          type: string
+          enum:
+          - Processing
+          - Success
+          - Failed
+        download_path:
+          type: string
+        base_resp:
+          $ref: '#/components/schemas/BaseResponse'
+      required:
+      - status
+      - task_id
+    UploadedFile:
+      type: object
+      properties:
+        file:
+          type: object
+          properties:
+            file_id:
+              type: string
+            purpose:
+              type: string
+              enum:
+              - t2a_async_input
+        base_resp:
+          $ref: '#/components/schemas/BaseResponse'
+    Transcript:
+      type: object
+      properties:
+        text:
+          type: string
+        duration:
+          type: number
+          description: Audio duration in seconds.
+        segments:
+          type: array
+          items:
+            type: object
+            properties:
+              start:
+                type: number
+              end:
+                type: number
+              text:
+                type: string
+              speaker:
+                type: string
+        n_speakers:
+          type: integer
+        subtitles:
+          type: string
+    Voices:
+      type: object
+      properties:
+        system_voice:
+          type: array
+          items:
+            type: object
+            properties:
+              voice_id:
+                type: string
+              voice_name:
+                type: string
+        base_resp:
+          $ref: '#/components/schemas/BaseResponse'
+  responses:
+    Error400:
+      description: Invalid input
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+    Error401:
+      description: Invalid API key
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+    Error403:
+      description: Group access or quota unavailable
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+    Error429:
+      description: Rate limited
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+    Error500:
+      description: Service error
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'

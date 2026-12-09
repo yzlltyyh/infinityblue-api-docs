@@ -1,0 +1,100 @@
+---
+title: "MiniMax 语音接入指南"
+description: "从一段 MP3 开始，接入系统音色、长文本配音、识别与字幕导出。"
+---
+
+在[令牌管理](https://api.getinfinityblue.com/console/token)创建 INB API Key，分组选 **MiniMax 语音**（`minimax-audio`）。下面的示例使用 Bash、curl 和 jq。
+
+```bash
+export INB_BASE='https://api.getinfinityblue.com'
+read -rsp 'INB API key: ' INB_TOKEN; echo
+inb() {
+  local path="$1"
+  shift
+  curl --silent --show-error --fail-with-body \
+    -H "Authorization: Bearer $INB_TOKEN" "$INB_BASE$path" "$@"
+}
+```
+
+
+## 合成并播放第一段 MP3
+
+首次调用可以选 `speech-2.8-turbo`。Turbo 适合快速试听，HD 适合更注重音质的旁白。2.8、2.6 和 02 三个系列各有 Turbo、HD 两种模型。每次同步请求最多接收 10,000 个文本字符，返回音频下载链接。
+
+```bash
+inb /minimax/v1/t2a_v2 -H 'Content-Type: application/json' -d '{
+  "model": "speech-2.8-turbo",
+  "text": "你好，欢迎试听。",
+  "voice_setting": {"voice_id": "male-qn-qingse", "speed": 1},
+  "audio_setting": {"format": "mp3"},
+  "stream": false,
+  "output_format": "url",
+  "subtitle_enable": true
+}' > speech.json &&
+curl -fsSL "$(jq -er '.data.audio' speech.json)" -o speech.mp3
+```
+打开 `speech.mp3` 即可试听。同步音频和 `data.subtitle_file` 字幕均使用临时签名链接，下载时省略 INB 令牌。同步仅支持非流式 URL 输出。查找其他系统音色可运行以下命令，将选中的 `voice_id` 填入下一次配音请求。
+
+```bash
+inb /minimax/v1/get_voice -H 'Content-Type: application/json' \
+  -d '{"voice_type":"system"}' |
+  jq -r '.system_voice[] | [.voice_id, (.voice_name // "")] | @tsv'
+```
+
+
+## 长文配音、轮询与下载
+
+直接把文稿放在异步请求的 `text` 字段中，最多 10 万计费字符。已有文稿文件时也可先上传，再使用同一 INB 账号返回的 `file.file_id`。每次二选一传入 `text` 或 `text_file_id`。下面完整演示 TXT 流程。
+
+```bash
+printf '%s' '欢迎试听。' > script.txt
+inb /minimax/v1/files/upload -F purpose=t2a_async_input \
+  -F 'file=@script.txt' > upload.json &&
+FILE_ID=$(jq -er '.file.file_id' upload.json) &&
+jq -n --arg f "$FILE_ID" '{model:"speech-2.8-turbo",text_file_id:$f,audio_setting:{format:"mp3"}}' |
+  inb /minimax/v1/t2a_async_v2 -H 'Content-Type: application/json' -d @- > task.json
+```
+保存 `task.json`。使用返回的 `query_path` 轮询，任务成功后用相同的 INB 令牌请求 `download_path`。这两个路径从站点根地址开始。MP3 示例下载为 TAR 归档包。
+
+```bash
+fetch_audio() {
+  local query state output
+  query=$(jq -er '.query_path' task.json) || return 1
+  while true; do
+    inb "$query" > status.json || return 1
+    state=$(jq -er '.status' status.json) || return 1
+    case "$state" in
+      Processing) sleep 8 ;;
+      Success)
+        output=$(jq -er '.download_path' status.json) || return 1
+        inb "$output" -o result.tar && tar -tf result.tar
+        return ;;
+      Failed) jq -r '.base_resp.status_msg' status.json >&2; return 1 ;;
+      *) cat status.json >&2; return 1 ;;
+    esac
+  done
+}
+fetch_audio
+```
+查询中断后可继续使用原任务。创建请求超时时，先检查任务记录，避免重复生成。
+
+## 识别语音并导出字幕
+
+上传一个音频文件，最大 50 MB，最长 500 秒。仅需文字和时长时传 `response_format=json`。需要说话人和分段时传 `verbose_json`，可选 `timestamp_level=word`。以下命令用前面生成的 MP3 导出 SRT。
+
+```bash
+inb /minimax/v1/speech_to_text -H 'language: zh' \
+  -F model=asr-1.0 -F 'file=@speech.mp3' \
+  -F response_format=verbose_json -F subtitle_export=srt > transcript.json &&
+jq -er '.text' transcript.json &&
+jq -ej '.subtitles' transcript.json > transcript.srt
+```
+要导出 WebVTT，将 `subtitle_export` 改为 `vtt`，扩展名改为 `.vtt`。返回的 `duration` 单位为秒。
+
+## 额度与模型权限
+
+配音按计费字符计价，一个汉字计两个字符，标点和空格通常各计一个。识别按实际音频秒数结算。系统音色和文稿上传免费。各档单价见[模型广场](https://api.getinfinityblue.com/pricing/speech-2.8-turbo)。
+
+配音文稿支持 UTF-8 TXT 与含 TXT 的 ZIP，单次上传最多 20 MB。每篇上限 10 万计费字符，ZIP 合计最多 100 万。TXT 按文件字节数估算预扣，最多预扣 10 万字符；ZIP 每单按 100 万字符预扣。识别每单先按 500 秒预扣，最后按实际用量结算。小文稿优先用 TXT，以降低临时占用额度。
+
+若令牌启用了模型白名单，按需放行配音模型、`asr-1.0`、`minimax-system-voices`（查音色）和 `minimax-speech-file`（上传文稿）。

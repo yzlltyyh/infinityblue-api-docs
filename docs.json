@@ -142,6 +142,28 @@
                 ]
               },
               {
+                "group": "语音（Audio）",
+                "pages": [
+                  "zh/guides/minimax-audio",
+                  {
+                    "group": "MiniMax 接口参考",
+                    "openapi": {
+                      "source": "openapi/audio.zh.yaml",
+                      "directory": "zh-audio"
+                    },
+                    "pages": [
+                      "POST /minimax/v1/t2a_v2",
+                      "POST /minimax/v1/t2a_async_v2",
+                      "GET /minimax/v1/query/t2a_async_query_v2/{task_id}",
+                      "GET /v1/tasks/{task_id}/artifacts/audio/content",
+                      "POST /minimax/v1/files/upload",
+                      "POST /minimax/v1/speech_to_text",
+                      "POST /minimax/v1/get_voice"
+                    ]
+                  }
+                ]
+              },
+              {
                 "group": "指南",
                 "pages": [
                   "zh/guides/model-selection",
@@ -279,6 +301,28 @@
                     "pages": [
                       "POST /v1/video/generations",
                       "GET /v1/video/generations/{task_id}"
+                    ]
+                  }
+                ]
+              },
+              {
+                "group": "Audio",
+                "pages": [
+                  "guides/minimax-audio",
+                  {
+                    "group": "MiniMax API reference",
+                    "openapi": {
+                      "source": "openapi/audio.en.yaml",
+                      "directory": "en-audio"
+                    },
+                    "pages": [
+                      "POST /minimax/v1/t2a_v2",
+                      "POST /minimax/v1/t2a_async_v2",
+                      "GET /minimax/v1/query/t2a_async_query_v2/{task_id}",
+                      "GET /v1/tasks/{task_id}/artifacts/audio/content",
+                      "POST /minimax/v1/files/upload",
+                      "POST /minimax/v1/speech_to_text",
+                      "POST /minimax/v1/get_voice"
                     ]
                   }
                 ]

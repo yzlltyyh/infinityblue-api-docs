@@ -1,79 +1,151 @@
 ---
-title: "如何选择模型"
-description: "根据任务场景选对模型"
+title: "模型选型与兼容性"
+description: "按任务对比 63 个模型和工具，查看分组、接口和限制。"
 ---
 
-# 如何选择模型
+先选任务再复制模型 ID。分组写在每张表的上方，创建令牌时按分组选择。[查看实时价格](https://api.getinfinityblue.com/pricing) · [创建令牌](https://api.getinfinityblue.com/keys)
 
-选择模型时，可以先考虑任务类型、质量和响应时间。
+## 对话与理解
 
-1. **需要什么能力？**（通用对话、代码、视觉理解、图片生成、视频生成？）
-2. **质量要求？**（旗舰级推理，还是"够用"的高性价比？）
-3. **延迟要求？**（实时对话，还是批处理？）
+2026 年 12 月 31 日的小样结果。下表只列实际返回预期结果的接口和能力。视觉用已知颜色图片核对，工具要求返回 tool_calls，JSON 检查回答是否为对象格式。缺项请勿依赖。
 
-## 能力对照表
+[对话参数与示例](/zh/guides/chat) · [流式读取](/zh/guides/streaming) · [上传图片](/zh/guides/multimodal-input)
 
-| 模型 | 最适合的场景 | 说明 |
-|---|---|---|
-| `gpt-5.4` | 通用旗舰：复杂推理、长对话、工具调用 | OpenAI 旗舰，质量与能力均衡 |
-| `gpt-5.5` | 最高能力上限，要求最佳效果时 | 最新超旗舰，成本高于 gpt-5.4 |
-| `gpt-5.4-mini` | 高频低延迟：摘要、分类、简单 Q&A | 成本显著低于旗舰，速度更快 |
-| `gpt-5.3-codex` | 代码生成、调试、代码审查 | 专为代码场景优化 |
-| `gemini-3.1-pro-preview` | 谷歌最新旗舰，强推理与多模态 | 支持图片、PDF 输入 |
-| `gemini-2.5-pro` | 超长文档分析（200 万 token 上下文） | 最适合整本书/大型代码库级别的输入 |
-| `gemini-2.5-flash` | 谷歌性价比旗舰，快速多模态 | 兼顾速度与质量，支持视觉输入 |
-| `gemini-3-flash-preview` | 谷歌新一代轻量模型，极低延迟 | 适合实时交互与高并发场景 |
-| `deepseek-v4-pro` | 推理型任务、中文场景、技术分析 | 推理能力强，中文理解出色 |
-| `deepseek-v4-flash` | 低成本推理，中文高频任务 | deepseek-v4-pro 的轻量版 |
-| `kimi-k3.2-flash` | 批量提取信息、整理截图、生成测试用例 | 高频任务建议从 `low` 开始 |
-| `kimi-k3.1-pro` | 跨文件代码审查、分析长报告 | 可调整推理强度，默认 `max` |
-| `kimi-k3.1-pro-highspeed` | 交互式编程、实时返回长答案 | Pro 高速版，适合对输出速度敏感的任务 |
-| `kimi-k3` | 比对多份文档、根据截图排查界面问题 | 支持 `low`、`high` 和 `max` 三档推理 |
-| `MiniMax-M4` | 大型项目重构、多步工具调用 | 可并行调用工具，支持 JSON 输出 |
-| `MiniMax-M3.1-Flash` | 代码补全、日志分类、截图信息提取 | 可按任务难度调整思考深度 |
-| `MiniMax-M3` | 长文档分析、结合截图修改代码 | 按总输入长度分档，支持优先服务 |
-| `gpt-image-2` | 高质量图片生成 | 基于 OpenAI 图像模型 |
-| `nanobanana` / `nanobanana_2` | 快速图片生成，高性价比 | 轻量图像生成选项 |
-| `nanobanana_pro` | 高质量图片生成，性价比优于 gpt-image-2 | nanobanana 系列旗舰 |
-| `veo_3_1` | 顶级视频生成（Google Veo） | 目前质量最高的视频模型 |
-| `doubao-seedance-2-0-260128` | 视频生成，字节跳动 Seedance | 中文场景视频生成 |
-| `kling-v2-5-turbo` | 快速视频生成（可灵） | 快手可灵，生成速度快 |
+### `gpt-chat`
 
-<Note>
-  当前价格请前往 [价格页](https://api.getinfinityblue.com/pricing) 查看，价格会定期更新。
-</Note>
+| 模型 ID | 适用场景 | 接口 | Chat 能力 |
+| --- | --- | --- | --- |
+| `gpt-6.3-astra` | 审阅跨模块改动、对照架构图检查实现。上下文约 105 万 Token。 | Chat · Responses | 流式 · 识图 · 工具 · JSON |
+| `gpt-6.2-astra` | 梳理多份技术方案，找出互相冲突的约束。 | Chat · Responses | 流式 · 识图 · 工具 · JSON |
+| `gpt-6-astra` | 分解复杂算法问题，给已有推理流程做回归对照。 | Chat · Responses | 流式 · 识图 · 工具 · JSON |
+| `gpt-6.2-sol` | 日常开发、解释报错和编写单元测试的通用选择。 | Chat · Responses | 流式 · 识图 · 工具 · JSON |
+| `gpt-6.1-sol` | 从需求生成实现计划，拆分多步骤的代码修改。 | Chat · Responses | 流式 · 识图 · 工具 · JSON |
+| `gpt-6-sol` | 整理业务规则，按规则检查表格和文本。 | Chat · Responses | 流式 · 识图 · 工具 · JSON |
+| `gpt-6.1-terra` | 结合截图起草帮助文档、润色界面文案。 | Chat · Responses | 流式 · 识图 · 工具 · JSON |
+| `gpt-6-luna` | 提取工单字段、归类短消息和批量打标。 | Chat · Responses | 流式 · 识图 · 工具 · JSON |
+| `codex-auto-review` | 提交小段差异和测试约束，检查遗漏的边界条件。 | Chat · Responses | 流式 · 识图 · 工具 · JSON |
+| `gpt-5.6-sol` | 维护已有的多步编程流程，复核历史结果。 | Chat · Responses | 流式 · 识图 · 工具 · JSON |
+| `gpt-5.6-luna` | 为旧版摘要和分类流程保留一致的调用方式。 | Chat · Responses | 流式 · 识图 · 工具 · JSON |
+| `gpt-5.6-terra` | 暂未跑通。写作和图文分析请改用 `gpt-6.1-terra`。 | 暂不可用 | 暂无 |
 
-## Kimi 和 MiniMax 对话模型
+### `gemini-chat-sale`
 
-创建令牌时，Kimi 系列请选择 **Kimi 对话**（`kimi-chat`），MiniMax M 系列请选择 **MiniMax 对话**（`minimax-chat`）。两组均可使用 `POST /v1/chat/completions` 和 `POST /v1/responses`。
+| 模型 ID | 适用场景 | 接口 | Chat 能力 |
+| --- | --- | --- | --- |
+| `gemini-4-carbon` | 检查复杂代码依赖、比较研究假设与证据。 | Chat · Gemini · Messages | 流式 · 识图 · 工具 · JSON |
+| `gemini-4-argon` | 推导数学问题、把算法草稿改写为实现步骤。 | Chat · Gemini · Messages | 流式 · 识图 · 工具 · JSON |
+| `gemini-4-neon` | 综合多份材料回答问题、规划多步开发任务。 | Chat · Gemini · Messages | 流式 · 识图 · 工具 · JSON |
+| `gemini-4-hydrogen` | 读界面截图并修改组件，适合频繁迭代。 | Chat · Gemini · Messages | 流式 · 识图 · 工具 · JSON |
+| `gemini-helium` | 面向高频图文问答与代码解释，使用此处的完整 ID。 | Chat · Gemini · Messages | 流式 · 识图 · 工具 · JSON |
+| `gemini-3.8-flash` | 跟踪长流程中的中间结论，汇总调试线索。 | Chat · Gemini · Messages | 流式 · 识图 · 工具 · JSON |
+| `gemini-3.7-flash` | 把多步脚本拆成可逐项检查的任务。 | Chat · Gemini · Messages | 流式 · 识图 · 工具 · JSON |
+| `gemini-3.5-flash-lite` | 大批量短文本翻译、摘要与意图识别。 | Chat · Gemini · Messages | 流式 · 识图 · 工具 · JSON |
+| `gemini-3.1-pro-preview` | 对照图文材料检查推理过程。预览版，升级前复测。 | Chat · Gemini · Messages | 流式 · 识图 · 工具 · JSON |
+| `gemini-3-flash-preview` | 为交互式图文问答做原型。预览版，需准备替代选项。 | Chat · Gemini · Messages | 流式 · 识图 · 工具 · JSON |
 
-这 7 个模型均支持文本、图片输入和工具调用。Kimi 的上下文窗口为 1,048,576 Token，MiniMax 为 1,000,000 Token。下面的参数适用于 Chat Completions。
+### `deepseek-chat`
 
-- **日常任务**可选 `kimi-k3.2-flash` 或 `MiniMax-M3.1-Flash`，将 `reasoning_effort` 设为 `low`。需要深入审查代码时，可以换用 `kimi-k3.1-pro` 或 `MiniMax-M4`。
-- **重复使用长提示词**时，Kimi 默认缓存 5 分钟。若请求间隔较长，可将 `prompt_cache_options` 设为 `{"mode":"implicit","ttl":"1h"}`。写入和命中分别计价。
-- **使用 MiniMax M3** 时，缓存命中部分也计入输入长度。总输入超过 512,000 Token 后，整次请求按长上下文档计费。需要优先服务时设置 `service_tier` 为 `priority`。
+| 模型 ID | 适用场景 | 接口 | Chat 能力 |
+| --- | --- | --- | --- |
+| `deepseek-flash` | 中文对话、技术问答与截图理解，适合新应用。 | Chat · Responses · Messages | 流式 · 识图 · 工具 · JSON |
+| `deepseek-v4-flash` | 兼容已有 Flash 接入，适合短代码和图文问答。 | Chat · Responses · Messages | 流式 · 识图 · 工具 · JSON |
+| `deepseek-v4-pro` | 复杂文本推理与程序分析，图片请改用 Flash。 | Chat · Responses · Messages | 流式 · 工具 · JSON |
 
-## 延迟、成本与能力的权衡
+### `glm-chat`
 
-在旗舰模型（如 `gpt-5.5`、`gemini-3.1-pro-preview`、`deepseek-v4-pro`）与轻量模型（如 `gpt-5.4-mini`、`gemini-2.5-flash`、`deepseek-v4-flash`）之间，核心取舍如下：
+| 模型 ID | 适用场景 | 接口 | Chat 能力 |
+| --- | --- | --- | --- |
+| `glm-5.3` | 用多轮文本和工具返回值推导下一步操作。 | Chat · Responses | 流式 · 工具 · JSON |
+| `glm-5.3-flash` | 读取界面截图、快速分类和生成代码片段。 | Chat · Responses | 流式 · 识图 · 工具 · JSON |
 
-- **首选轻量模型**进行原型验证，确认效果后再考虑是否升级。
-- **旗舰模型**适合结果直接面向用户、错误代价高，或任务本身需要多步推理的场景。
-- **延迟敏感型应用**（如聊天 UI、实时补全）优先选 flash 或 mini 系列。
-- **批量离线任务**（数据抽取、文档处理）则可以用旗舰模型换取更高准确率。
+### `kimi-chat`
 
-## 评测方法建议
+| 模型 ID | 适用场景 | 接口 | Chat 能力 |
+| --- | --- | --- | --- |
+| `kimi-k3.2-flash` | 批量整理截图、提取单据字段、补充测试用例。 | Chat · Responses | 流式 · 识图 · 工具 · JSON |
+| `kimi-k3.1-pro` | 审查跨文件调用关系、核对长报告中的数字。 | Chat · Responses | 流式 · 识图 · 工具 · JSON |
+| `kimi-k3.1-pro-highspeed` | 交互式代码审查、需要尽早读取长回答的场景。 | Chat · Responses | 流式 · 识图 · 工具 · JSON |
+| `kimi-k3` | 比对多个版本的长文档、从截图定位界面问题。 | Chat · Responses | 流式 · 识图 · 工具 · JSON |
 
-在不同模型上运行相同的金标测试集，而非凭直觉选择：
+### `minimax-chat`
 
-1. 收集 20–50 条有代表性的真实输入（覆盖边界情况）。
-2. 定义评估维度（准确率、格式合规性、延迟、每请求成本）。
-3. 对候选模型并行跑测，用相同 system prompt。
-4. 用量化指标比较，而非主观判断。
+| 模型 ID | 适用场景 | 接口 | Chat 能力 |
+| --- | --- | --- | --- |
+| `MiniMax-M4` | 协调多次工具调用、规划跨模块重构。 | Chat · Responses | 流式 · 识图 · 工具 · JSON |
+| `MiniMax-M3.1-Flash` | 补全短代码、归类日志、从截图抽取字段。 | Chat · Responses | 流式 · 识图 · 工具 · JSON |
+| `MiniMax-M3` | 处理长文档和多轮排错。输出需严格 JSON 时优先选 M4。 | Chat · Responses | 流式 · 识图 · 工具 |
 
-## 成本优化技巧
+## [生成和编辑图片](/zh/guides/images)
 
-1. **用最小满足质量的模型**——`gpt-5.4-mini` 与 `gpt-5.4` 质量差距比想象的小，而成本差距显著。
-2. **设置 `max_tokens`** 防止意外生成过长输出。
-3. **精简 system prompt**——更短的提示词意味着更少的输入 token，在高频场景下积少成多。
-4. **复用上下文**——对话历史只传必要的 turns，不要每次都从头发送全量历史。
+### `gpt-image`
+
+| 模型或工具 ID | 适用场景 | 实测结果 |
+| --- | --- | --- |
+| `gpt-image-2.6` | 绘制海报、细节插画，调整商品材质。 | 生成、编辑、对话出图 |
+| `gpt-image-2.5` | 从商品主图延展多套布景与图文版式。 | 生成、编辑、对话出图 |
+| `gpt-image-2` | 快速制作单品背景、横幅与构图草案。 | 生成、编辑、对话出图 |
+
+### `gemini-image-sale`
+
+| 模型或工具 ID | 适用场景 | 实测结果 |
+| --- | --- | --- |
+| `nanobanana_3` | 根据参考图替换局部元素，逐轮优化设计。 | 生成、编辑、对话出图 |
+| `nanobanana_2_1` | 生成含文字的说明图和信息图，留意 ID 中的下划线。 | 生成、编辑、对话出图 |
+| `nanobanana_pro` | 对版式、文字位置和画面细节要求高的设计。 | 生成、编辑、对话出图 |
+| `nanobanana_2` | 批量尝试风格、配色和参考图变体。 | 生成、编辑、对话出图 |
+| `nanobanana` | 单图修改和简单文生图，建议省略 imageSize。 | 生成、编辑、对话出图 |
+
+## [生成和下载视频](/zh/guides/video)
+
+### `seedance-video`
+
+| 模型或工具 ID | 适用场景 | 实测结果 |
+| --- | --- | --- |
+| `seedance-2.0-mini` | 先用短片确认画面构图和镜头方向。 | 已下载 MP4 |
+| `seedance-2.0-fast` | 快速比较不同提示词和运动幅度。 | 已下载 MP4 |
+| `seedance-2.0` | 商品镜头和高分辨率输出，需要 4K 时选择此 ID。 | 已下载 MP4 |
+| `seedance-2.5` | 需要较长镜头或多组参考素材的叙事片段。 | 已下载 MP4 |
+
+### `happywan-video`
+
+| 模型或工具 ID | 适用场景 | 实测结果 |
+| --- | --- | --- |
+| `happywan` | 灵活设置 2 至 45 秒，适合长镜头与多素材组合。 | 已下载 MP4 |
+
+### `minimax-video`
+
+| 模型或工具 ID | 适用场景 | 实测结果 |
+| --- | --- | --- |
+| `MiniMax-H3` | 固定 768P 的短视频，支持竖屏、方形和宽银幕。 | 已下载 MP4 |
+
+### `google-video`
+
+| 模型或工具 ID | 适用场景 | 实测结果 |
+| --- | --- | --- |
+| `omni_1_2_flash` | 720p 文生视频与参考图创作，横竖屏均可。 | 已下载 MP4 |
+| `omni_1_1_flash` | 延用 1.1 版工作流，生成 720p 片段。 | 已下载 MP4 |
+| `omni_1_2_flash-fl` | 用首帧确定主体，可用尾帧指定收尾画面。 | 已下载 MP4 |
+| `omni_1_2_flash-1K` | 横屏 1080p 文生或参考图视频。 | 复测 8 秒已下载 MP4 |
+| `omni_1_2_flash-fl-1K` | 横屏 1080p 首帧或首尾帧视频。 | 复测 8 秒已下载 MP4 |
+
+### `muse-video`
+
+| 模型或工具 ID | 适用场景 | 实测结果 |
+| --- | --- | --- |
+| `muse-video` | 需要方形画幅或 20 至 60 秒固定时长档位的片段。 | 已通过 result_url 下载 MP4 |
+
+## [配音、识别和工具](/zh/guides/minimax-audio)
+
+### `minimax-audio`
+
+| 模型或工具 ID | 适用场景 | 实测结果 |
+| --- | --- | --- |
+| `speech-2.8-turbo` | 首次接入和快速试听多版短文案。 | MP3、字幕 |
+| `speech-2.8-hd` | 录制成稿旁白、产品解说与故事朗读。 | MP3、字幕 |
+| `speech-2.6-turbo` | 在 2.6 音色流程中批量试听台词。 | MP3、字幕 |
+| `speech-2.6-hd` | 为 2.6 系列的既有项目补录高质量旁白。 | MP3、字幕 |
+| `speech-02-turbo` | 沿用 02 系列合成短播报和提示音。 | MP3、字幕 |
+| `speech-02-hd` | 给 02 系列的存量长文稿补录段落。 | MP3、字幕 |
+| `asr-1.0` | 将音频转为文字，按说话人分段并导出 SRT、VTT。 | SRT · VTT |
+| `minimax-system-voices` | 列出可用系统音色，复制 voice_id。 | voice_id |
+| `minimax-speech-file` | 上传 TXT 或 ZIP，把文稿 ID 交给异步配音。 | file.file_id |

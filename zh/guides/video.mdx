@@ -1,0 +1,194 @@
+---
+title: "生成视频、轮询与下载"
+description: "对比 12 个视频型号的时长、分辨率和素材限制，用一段程序取回 MP4。"
+---
+
+## 从成片需求选型号
+
+| 分组和模型 | 时长 | 画面 |
+| --- | --- | --- |
+| `seedance-video` · `seedance-2.0-mini`、`seedance-2.0-fast` | 4 至 15 秒，默认 5 | 480p、720p |
+| `seedance-video` · `seedance-2.0` | 4 至 15 秒，默认 5 | 480p、720p、1080p、4k |
+| `seedance-video` · `seedance-2.5` | 4 至 30 秒，默认 5 | 480p、720p、1080p |
+| `happywan-video` · `happywan` | 2 至 45 整秒，必填 | 480P、720P、1080P |
+| `minimax-video` · `MiniMax-H3` | 4 至 15 整秒，必填 | 固定 768P |
+| `google-video` · `omni_1_1_flash`、`omni_1_2_flash`、`omni_1_2_flash-fl` | 建议 4 至 15 整秒，实测 6 秒请求 | 720p 横屏或竖屏 |
+| `google-video` · `omni_1_2_flash-1K`、`omni_1_2_flash-fl-1K` | 实测 8 秒请求成功 | 1080p 仅横屏 |
+| `muse-video` · `muse-video` | 1 至 10 整秒或 20、30、40、50、60 秒，默认 10 | 16:9、9:16、1:1、4:3、3:4 |
+
+<Warning>
+Muse 在 completed 后，直接请求 content 可能返回 502。用同一任务 ID 查询 `GET /v1/video/generations/{task_id}`，在 `data.status=SUCCESS` 时下载 `data.result_url`。下面的程序已采用这条实测可用的路径。
+</Warning>
+
+## 提交一次，保存 ID 再查询
+
+选择上表的分组并[设置令牌](/zh/quickstart/auth)。安装 requests，复制下面的程序。默认为 Seedance 2.5，切换型号时同时更换分组令牌。只想继续查询时，将已保存的 ID 设为环境变量 `INB_TASK_ID`，保持型号不变。要新建任务时清除该变量。
+
+```python
+import base64, os, time, requests
+from pathlib import Path
+from urllib.parse import quote
+
+model = "seedance-2.5"
+root = "https://api.getinfinityblue.com"
+headers = {"Authorization": "Bearer " + os.environ["INB_API_KEY"]}
+prompt = "A paper boat drifts across a pond in bright daylight."
+if model.startswith("seedance-"):
+    post = query = "/seedance/api/v3/contents/generations/tasks"
+    body = {"model": model, "content": [{"type": "text", "text": prompt}],
+            "duration": 4, "resolution": "480p", "ratio": "16:9",
+            "generate_audio": False, "return_last_frame": True, "seed": 100}
+elif model == "happywan":
+    post = "/happywan/api/v1/services/aigc/video-generation/video-synthesis"
+    query = "/happywan/api/v1/tasks"
+    body = {"model": model, "input": {"prompt": prompt},
+            "parameters": {"duration": 3, "resolution": "480P", "ratio": "16:9",
+                           "audio": False, "return_last_frame": True, "seed": 100}}
+else:
+    post = query = "/v1/videos"
+    body = {"model": model, "prompt": prompt, "seconds": "4", "size": "1280x720"}
+    if model.startswith("omni_"):
+        body["seconds"] = "8" if model.endswith("1K") else "6"
+        if model.endswith("1K"):
+            body["size"] = "1920x1080"
+        if "-fl" in model and not os.getenv("INB_TASK_ID"):
+            image = base64.b64encode(Path("first.png").read_bytes()).decode()
+            body["input_reference"] = "data:image/png;base64," + image
+    if model == "muse-video":
+        body.pop("size")
+        body["aspect_ratio"] = "16:9"
+
+task = os.getenv("INB_TASK_ID")
+if not task:
+    r = requests.post(root + post, headers=headers, json=body, timeout=120)
+    r.raise_for_status()
+    created = r.json()
+    task = created["output"]["task_id"] if model == "happywan" else created["id"]
+    print("INB_TASK_ID=" + task, flush=True)
+
+path = root + query + "/" + quote(task, safe="")
+for attempt in range(90):
+    time.sleep(min(5 + attempt, 20))
+    r = requests.get(path, headers=headers, timeout=60)
+    if r.status_code in (429, 502, 503, 504):
+        continue
+    r.raise_for_status()
+    job = r.json()
+    result = job.get("output", job)
+    state = result.get("task_status") or result["status"]
+    print(state)
+    if state in ("failed", "FAILED", "expired", "cancelled"):
+        raise RuntimeError(result.get("error") or result.get("message") or state)
+    if state in ("succeeded", "SUCCEEDED", "completed"):
+        content = result.get("content", result)
+        if model == "muse-video":
+            lookup = root + "/v1/video/generations/" + quote(task, safe="")
+            resp = requests.get(lookup, headers=headers, timeout=60)
+            resp.raise_for_status()
+            item = resp.json()["data"]
+            if item.get("status") != "SUCCESS" or not item.get("result_url"):
+                continue
+            url, auth = item["result_url"], {}
+        elif query == "/v1/videos":
+            url, auth = path + "/content", headers
+        else:
+            url, auth = content["video_url"], {}
+        with requests.get(url, headers=auth, timeout=180, stream=True) as video:
+            video.raise_for_status()
+            with open("output.part", "wb") as f:
+                for block in video.iter_content(1024 * 256):
+                    f.write(block)
+        with open("output.part", "rb") as f:
+            if b"ftyp" not in f.read(32):
+                raise ValueError("Expected MP4")
+        Path("output.part").replace("output.mp4")
+        print("Saved output.mp4", job.get("usage", {}))
+        break
+else:
+    raise TimeoutError("Resume with the saved task ID")
+```
+
+| 系列 | 保存 ID | 成功标记 | 下载 |
+| --- | --- | --- | --- |
+| Seedance | `id` | `status=succeeded` | `content.video_url` |
+| HappyWan | `output.task_id` | `output.task_status=SUCCEEDED` | `output.video_url` |
+| Muse | `id` | `data.status=SUCCESS` | `data.result_url` |
+| Omni · H3 | `id` | `status=completed` | `GET /v1/videos/{task_id}/content` |
+
+前三种返回临时链接，直接下载，不带令牌。最后一种向 INB 发起下载请求，使用原令牌。要保存末帧时，分别读取 `content.last_frame_url` 和 `output.last_frame_url`。
+
+## Seedance 与 HappyWan 的参考素材
+
+以下是可替换进上面程序的 Python 片段，放在提交前。`first.png` 为本地首帧。帧模式和参考模式二选一，首帧、尾帧各限一张。素材链接使用无需登录的公网 HTTP(S) 域名，最长 8192 字符。图片也可用带 MIME 的 data URI。
+
+```python
+first = "data:image/png;base64," + base64.b64encode(Path("first.png").read_bytes()).decode()
+if model.startswith("seedance-"):
+    body["ratio"] = "adaptive"
+    body["content"].append({"type":"image_url","role":"first_frame","image_url":{"url":first}})
+elif model == "happywan":
+    body["input"]["media"] = [{"type":"first_frame","url":first}]
+```
+
+| 参数 | Seedance | HappyWan |
+| --- | --- | --- |
+| 提示词 | `content` 中恰好一项 text，不内嵌命令行参数 | `input.prompt` 为 1 至 25,000 字符 |
+| 素材 | `type` 用 image_url、video_url、audio_url，地址放入同名字段的 url | `input.media[]` 中每项为 type 和 url |
+| 角色 | `role` 为 first_frame、last_frame、reference_image、reference_video、reference_audio。图片默认首帧，尾帧依赖首帧。 | 直接用相同角色名作 `type` |
+| 参考图、视频、音频上限 | 2.0 系列 9、3、3，合计 12。2.5 为 30、10、10，合计 50 | 50、10、10，合计 70 |
+| 画幅 | `ratio` 默认 adaptive，纯文本默认 16:9。2.5 帧模式只用 adaptive | `parameters.ratio` 默认 adaptive |
+| 声音和末帧 | `generate_audio` 默认 true，`return_last_frame` 默认 false | `parameters.audio` 默认 true，`parameters.return_last_frame` 默认 false |
+| 随机种子 | `seed` 为 -1 或 0 至 2147483647 | `parameters.seed` 为 0 至 2147483647 |
+
+两者的固定画幅均可选 `16:9`、`9:16`、`21:9`、`1:1`、`4:3`、`3:4`。Seedance 默认 720p，2.0 系列的参考音频需搭配参考图或视频。`watermark` 和 `draft` 只能为 false，`service_tier` 仅 default。HappyWan 默认 1080P，在 `parameters` 内可设 `watermark`，仅接受 `dynamic_range=sdr`、`reference_task_type=auto` 和 `output_format=mp4`。
+
+## Omni、Muse 和 H3
+
+三个系列都用 `POST /v1/videos`。传 `model`、`prompt` 和 `seconds`，兼容 `duration`，避免两者冲突。
+
+- **Omni** 的 `size` 控制横竖方向，使用非正方形宽高或 auto，分辨率由型号决定。可用 `aspect_ratio` 指定 16:9 或 9:16，或 `orientation` 指定 landscape 或 portrait。普通版通过 `input_reference` 传单张或数组。`-fl` 必须有首帧，尾帧可选，数组按首尾排列。也可用 `first_frame` 和 `last_frame`，不要同时传两套。每次一条，不支持续写。
+- **Muse** 用 `aspect_ratio` 或 `size` 指定比例。首帧用 `first_frame` 或 `image`，尾帧用 `last_frame` 或 `last_frame_url`。`input_reference` 字符串代表首帧，数组代表参考图。`images`、`reference_images` 和参考图数组三选一，含首尾帧总共不超过 9 张。
+- **MiniMax-H3** 用 JSON，提示词 1 至 7,000 字符，素材只接受公网 HTTPS 直链。用 `size` 或 `metadata.h3.ratio` 指定比例。`adaptive` 需提供图片或视频并省略 size。单图用 `input_reference`，默认首帧，`metadata.h3.input_reference_role` 可改为 last_frame 或 reference_image。多图可传 `images`。
+
+H3 的 `metadata.h3.media` 使用与 Seedance 相同的媒体结构，每项显式传 role。图片、视频、音频最多 9、3、3 个，合计 12。帧与参考素材互斥。可省略 `mode` 自动判断，或指定匹配的 `text_to_video`、`image_to_video`、`reference_to_video`。`metadata.h3.callback_url` 为可选 HTTPS 回调，`context_ir_enabled` 默认 false。
+
+```json
+{
+  "model": "MiniMax-H3",
+  "prompt": "A paper boat crosses a quiet lake.",
+  "seconds": "4",
+  "metadata": {"h3": {"resolution":"768P","ratio":"9:16","context_ir_enabled":false}}
+}
+```
+
+| H3 | 21:9 | 16:9 | 4:3 | 1:1 | 3:4 | 9:16 |
+| --- | --- | --- | --- | --- | --- | --- |
+| `size` | 1536x672 | 1344x768 | 1024x768 | 768x768 | 768x1024 | 768x1344 |
+
+`1280x720`、`1792x1024` 对应 16:9，`720x1280`、`1024x1792` 对应 9:16。这些尺寸写法只用于选择画幅，成片仍按表中的 768P 画布输出。
+
+## 多素材参考示例
+
+把以下片段放在视频程序提交前，并使用可读取的文件链接设置环境变量 `IMAGE_URL` 和 `VIDEO_URL`。使用参考视频会增加计费用量。若 H3 反馈媒体时长不符，请先检查每段参考素材，尽量用 2 至 15 秒的短片段。
+
+```python
+image_url, video_url = os.environ["IMAGE_URL"], os.environ["VIDEO_URL"]
+refs = [
+    {"type":"image_url", "role":"reference_image", "image_url":{"url":image_url}},
+    {"type":"video_url", "role":"reference_video", "video_url":{"url":video_url}}
+]
+if model.startswith("seedance-"):
+    body["content"] = [{"type":"text","text":prompt}, *refs]
+elif model == "happywan":
+    body["input"]["media"] = [
+        {"type":"reference_image","url":image_url},
+        {"type":"reference_video","url":video_url}
+    ]
+elif model == "MiniMax-H3":
+    body["metadata"] = {"h3":{"media":refs, "resolution":"768P", "ratio":"16:9"}}
+    body.pop("size", None)
+```
+
+## 预估用量
+
+Seedance 的 `usage.input_seconds` 在有参考视频时，取输入秒数和输出秒数三分之二向上取整的较大值。例如输出 9 秒、参考 3 秒，输入按 6 秒，合计 15 秒。HappyWan 的 `usage.duration` 为输入视频和输出视频时长相加。H3 还要考虑参考视频、超过 5 张的图片及可选提示词优化。Omni 以实际生成时长结算，Muse 按请求时长选档。请在[模型广场](https://api.getinfinityblue.com/pricing)查看对应型号的单价和单位。

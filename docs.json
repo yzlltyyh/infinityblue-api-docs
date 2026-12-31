@@ -21,14 +21,26 @@
                 "group": "开始使用",
                 "pages": [
                   "zh/index",
-                  "zh/introduction",
+                  "zh/guides/model-selection",
                   "zh/quickstart/auth",
                   "zh/quickstart/first-request",
+                  "zh/introduction"
+                ]
+              },
+              {
+                "group": "按任务接入",
+                "pages": [
+                  "zh/guides/chat",
+                  "zh/guides/streaming",
+                  "zh/guides/multimodal-input",
+                  "zh/guides/images",
+                  "zh/guides/video",
+                  "zh/guides/minimax-audio",
                   "zh/quickstart/errors"
                 ]
               },
               {
-                "group": "模型（Models）",
+                "group": "模型列表",
                 "openapi": {
                   "source": "openapi/models.zh.yaml",
                   "directory": "zh-models"
@@ -39,31 +51,41 @@
                 ]
               },
               {
-                "group": "聊天（Chat）",
+                "group": "对话接口",
                 "pages": [
                   {
-                    "group": "原生 OpenAI 格式",
+                    "group": "Chat Completions",
                     "openapi": {
                       "source": "openapi/chat.zh.yaml",
                       "directory": "zh-chat"
                     },
                     "pages": [
-                      "POST /v1/chat/completions",
+                      "POST /v1/chat/completions"
+                    ]
+                  },
+                  {
+                    "group": "Responses",
+                    "openapi": {
+                      "source": "openapi/chat.zh.yaml",
+                      "directory": "zh-chat"
+                    },
+                    "pages": [
                       "POST /v1/responses"
                     ]
                   },
                   {
-                    "group": "原生 Gemini 格式",
+                    "group": "Gemini",
                     "openapi": {
                       "source": "openapi/chat.zh.yaml",
                       "directory": "zh-chat"
                     },
                     "pages": [
-                      "POST /v1beta/models/{model}:generateContent"
+                      "POST /v1beta/models/{model}:generateContent",
+                      "POST /v1beta/models/{model}:streamGenerateContent"
                     ]
                   },
                   {
-                    "group": "原生 Claude 格式",
+                    "group": "Messages",
                     "openapi": {
                       "source": "openapi/chat.zh.yaml",
                       "directory": "zh-chat"
@@ -75,10 +97,10 @@
                 ]
               },
               {
-                "group": "图像（Images）",
+                "group": "图片接口",
                 "pages": [
                   {
-                    "group": "原生 OpenAI 格式",
+                    "group": "GPT Image",
                     "openapi": {
                       "source": "openapi/images.zh.yaml",
                       "directory": "zh-images"
@@ -95,17 +117,48 @@
                       "directory": "zh-images"
                     },
                     "pages": [
-                      "POST /v1beta/models/{model}:generateContent",
+                      "POST /v1beta/models/{model}:generateContent"
+                    ]
+                  },
+                  {
+                    "group": "对话式出图",
+                    "openapi": {
+                      "source": "openapi/images.zh.yaml",
+                      "directory": "zh-images"
+                    },
+                    "pages": [
                       "POST /v1/chat/completions"
                     ]
                   }
                 ]
               },
               {
-                "group": "视频（Videos）",
+                "group": "视频接口",
                 "pages": [
                   {
-                    "group": "Seedance 异步",
+                    "group": "Seedance",
+                    "openapi": {
+                      "source": "openapi/videos.zh.yaml",
+                      "directory": "zh-videos"
+                    },
+                    "pages": [
+                      "POST /seedance/api/v3/contents/generations/tasks",
+                      "GET /seedance/api/v3/contents/generations/tasks/{task_id}"
+                    ]
+                  },
+                  {
+                    "group": "HappyWan",
+                    "openapi": {
+                      "source": "openapi/videos.zh.yaml",
+                      "directory": "zh-videos"
+                    },
+                    "pages": [
+                      "POST /happywan/api/v1/services/aigc/video-generation/video-synthesis",
+                      "GET /happywan/api/v1/tasks/{task_id}"
+                    ]
+                  },
+                  {
+                    "group": "Omni · Muse · H3",
                     "openapi": {
                       "source": "openapi/videos.zh.yaml",
                       "directory": "zh-videos"
@@ -113,62 +166,26 @@
                     "pages": [
                       "POST /v1/videos",
                       "GET /v1/videos/{task_id}",
-                      "GET /v1/videos/{task_id}/content"
-                    ]
-                  },
-                  {
-                    "group": "Grok Imagine 视频",
-                    "openapi": {
-                      "source": "openapi/grok-video.zh.yaml",
-                      "directory": "zh-grokvideo"
-                    },
-                    "pages": [
-                      "POST /v1/videos",
-                      "GET /v1/videos/{task_id}",
-                      "GET /v1/videos/{task_id}/content"
-                    ]
-                  },
-                  {
-                    "group": "通用视频接口",
-                    "openapi": {
-                      "source": "openapi/videos.zh.yaml",
-                      "directory": "zh-videos"
-                    },
-                    "pages": [
-                      "POST /v1/video/generations",
+                      "GET /v1/videos/{task_id}/content",
                       "GET /v1/video/generations/{task_id}"
                     ]
                   }
                 ]
               },
               {
-                "group": "语音（Audio）",
+                "group": "语音接口",
+                "openapi": {
+                  "source": "openapi/audio.zh.yaml",
+                  "directory": "zh-audio"
+                },
                 "pages": [
-                  "zh/guides/minimax-audio",
-                  {
-                    "group": "MiniMax 接口参考",
-                    "openapi": {
-                      "source": "openapi/audio.zh.yaml",
-                      "directory": "zh-audio"
-                    },
-                    "pages": [
-                      "POST /minimax/v1/t2a_v2",
-                      "POST /minimax/v1/t2a_async_v2",
-                      "GET /minimax/v1/query/t2a_async_query_v2/{task_id}",
-                      "GET /v1/tasks/{task_id}/artifacts/audio/content",
-                      "POST /minimax/v1/files/upload",
-                      "POST /minimax/v1/speech_to_text",
-                      "POST /minimax/v1/get_voice"
-                    ]
-                  }
-                ]
-              },
-              {
-                "group": "指南",
-                "pages": [
-                  "zh/guides/model-selection",
-                  "zh/guides/streaming",
-                  "zh/guides/multimodal-input"
+                  "POST /minimax/v1/t2a_v2",
+                  "POST /minimax/v1/t2a_async_v2",
+                  "GET /minimax/v1/query/t2a_async_query_v2/{task_id}",
+                  "GET /v1/tasks/{task_id}/artifacts/audio/content",
+                  "POST /minimax/v1/files/upload",
+                  "POST /minimax/v1/speech_to_text",
+                  "POST /minimax/v1/get_voice"
                 ]
               }
             ]
@@ -182,17 +199,29 @@
             "tab": "Documentation",
             "groups": [
               {
-                "group": "Get Started",
+                "group": "Get started",
                 "pages": [
                   "index",
-                  "introduction",
+                  "guides/model-selection",
                   "quickstart/auth",
                   "quickstart/first-request",
+                  "introduction"
+                ]
+              },
+              {
+                "group": "Task guides",
+                "pages": [
+                  "guides/chat",
+                  "guides/streaming",
+                  "guides/multimodal-input",
+                  "guides/images",
+                  "guides/video",
+                  "guides/minimax-audio",
                   "quickstart/errors"
                 ]
               },
               {
-                "group": "Models",
+                "group": "Model discovery",
                 "openapi": {
                   "source": "openapi/models.en.yaml",
                   "directory": "en-models"
@@ -203,31 +232,41 @@
                 ]
               },
               {
-                "group": "Chat",
+                "group": "Chat APIs",
                 "pages": [
                   {
-                    "group": "OpenAI format",
+                    "group": "Chat Completions",
                     "openapi": {
                       "source": "openapi/chat.en.yaml",
                       "directory": "en-chat"
                     },
                     "pages": [
-                      "POST /v1/chat/completions",
+                      "POST /v1/chat/completions"
+                    ]
+                  },
+                  {
+                    "group": "Responses",
+                    "openapi": {
+                      "source": "openapi/chat.en.yaml",
+                      "directory": "en-chat"
+                    },
+                    "pages": [
                       "POST /v1/responses"
                     ]
                   },
                   {
-                    "group": "Gemini format",
+                    "group": "Gemini",
                     "openapi": {
                       "source": "openapi/chat.en.yaml",
                       "directory": "en-chat"
                     },
                     "pages": [
-                      "POST /v1beta/models/{model}:generateContent"
+                      "POST /v1beta/models/{model}:generateContent",
+                      "POST /v1beta/models/{model}:streamGenerateContent"
                     ]
                   },
                   {
-                    "group": "Claude format",
+                    "group": "Messages",
                     "openapi": {
                       "source": "openapi/chat.en.yaml",
                       "directory": "en-chat"
@@ -239,10 +278,10 @@
                 ]
               },
               {
-                "group": "Images",
+                "group": "Image APIs",
                 "pages": [
                   {
-                    "group": "OpenAI format",
+                    "group": "GPT Image",
                     "openapi": {
                       "source": "openapi/images.en.yaml",
                       "directory": "en-images"
@@ -259,17 +298,48 @@
                       "directory": "en-images"
                     },
                     "pages": [
-                      "POST /v1beta/models/{model}:generateContent",
+                      "POST /v1beta/models/{model}:generateContent"
+                    ]
+                  },
+                  {
+                    "group": "Chat images",
+                    "openapi": {
+                      "source": "openapi/images.en.yaml",
+                      "directory": "en-images"
+                    },
+                    "pages": [
                       "POST /v1/chat/completions"
                     ]
                   }
                 ]
               },
               {
-                "group": "Videos",
+                "group": "Video APIs",
                 "pages": [
                   {
-                    "group": "Seedance (async)",
+                    "group": "Seedance",
+                    "openapi": {
+                      "source": "openapi/videos.en.yaml",
+                      "directory": "en-videos"
+                    },
+                    "pages": [
+                      "POST /seedance/api/v3/contents/generations/tasks",
+                      "GET /seedance/api/v3/contents/generations/tasks/{task_id}"
+                    ]
+                  },
+                  {
+                    "group": "HappyWan",
+                    "openapi": {
+                      "source": "openapi/videos.en.yaml",
+                      "directory": "en-videos"
+                    },
+                    "pages": [
+                      "POST /happywan/api/v1/services/aigc/video-generation/video-synthesis",
+                      "GET /happywan/api/v1/tasks/{task_id}"
+                    ]
+                  },
+                  {
+                    "group": "Omni · Muse · H3",
                     "openapi": {
                       "source": "openapi/videos.en.yaml",
                       "directory": "en-videos"
@@ -277,62 +347,26 @@
                     "pages": [
                       "POST /v1/videos",
                       "GET /v1/videos/{task_id}",
-                      "GET /v1/videos/{task_id}/content"
-                    ]
-                  },
-                  {
-                    "group": "Grok Imagine Video",
-                    "openapi": {
-                      "source": "openapi/grok-video.en.yaml",
-                      "directory": "en-grokvideo"
-                    },
-                    "pages": [
-                      "POST /v1/videos",
-                      "GET /v1/videos/{task_id}",
-                      "GET /v1/videos/{task_id}/content"
-                    ]
-                  },
-                  {
-                    "group": "Generic video API",
-                    "openapi": {
-                      "source": "openapi/videos.en.yaml",
-                      "directory": "en-videos"
-                    },
-                    "pages": [
-                      "POST /v1/video/generations",
+                      "GET /v1/videos/{task_id}/content",
                       "GET /v1/video/generations/{task_id}"
                     ]
                   }
                 ]
               },
               {
-                "group": "Audio",
+                "group": "Audio APIs",
+                "openapi": {
+                  "source": "openapi/audio.en.yaml",
+                  "directory": "en-audio"
+                },
                 "pages": [
-                  "guides/minimax-audio",
-                  {
-                    "group": "MiniMax API reference",
-                    "openapi": {
-                      "source": "openapi/audio.en.yaml",
-                      "directory": "en-audio"
-                    },
-                    "pages": [
-                      "POST /minimax/v1/t2a_v2",
-                      "POST /minimax/v1/t2a_async_v2",
-                      "GET /minimax/v1/query/t2a_async_query_v2/{task_id}",
-                      "GET /v1/tasks/{task_id}/artifacts/audio/content",
-                      "POST /minimax/v1/files/upload",
-                      "POST /minimax/v1/speech_to_text",
-                      "POST /minimax/v1/get_voice"
-                    ]
-                  }
-                ]
-              },
-              {
-                "group": "Guides",
-                "pages": [
-                  "guides/model-selection",
-                  "guides/streaming",
-                  "guides/multimodal-input"
+                  "POST /minimax/v1/t2a_v2",
+                  "POST /minimax/v1/t2a_async_v2",
+                  "GET /minimax/v1/query/t2a_async_query_v2/{task_id}",
+                  "GET /v1/tasks/{task_id}/artifacts/audio/content",
+                  "POST /minimax/v1/files/upload",
+                  "POST /minimax/v1/speech_to_text",
+                  "POST /minimax/v1/get_voice"
                 ]
               }
             ]
@@ -357,5 +391,151 @@
     "socials": {
       "github": "https://github.com/yzlltyyh/infinityblue-api-docs"
     }
-  }
+  },
+  "redirects": [
+    {
+      "source": "/en-chat/chat/create-chat-completion",
+      "destination": "/guides/chat"
+    },
+    {
+      "source": "/en-chat/chat/create-claude-message",
+      "destination": "/guides/chat"
+    },
+    {
+      "source": "/en-chat/chat/create-model-response-responses-format",
+      "destination": "/guides/chat"
+    },
+    {
+      "source": "/en-chat/chat/gemini-generate-content-text-media-recognition",
+      "destination": "/guides/multimodal-input"
+    },
+    {
+      "source": "/en-grokvideo/grok-imagine-video/create-a-grok-video-task",
+      "destination": "/guides/video"
+    },
+    {
+      "source": "/en-grokvideo/grok-imagine-video/get-grok-video-content",
+      "destination": "/guides/video"
+    },
+    {
+      "source": "/en-grokvideo/grok-imagine-video/get-grok-video-task-status",
+      "destination": "/guides/video"
+    },
+    {
+      "source": "/en-images/images/create-image-edit",
+      "destination": "/guides/images"
+    },
+    {
+      "source": "/en-images/images/create-image-generation",
+      "destination": "/guides/images"
+    },
+    {
+      "source": "/en-images/nanobanana/nanobanana-image-generation-native-format",
+      "destination": "/guides/images"
+    },
+    {
+      "source": "/en-images/nanobanana/nanobanana-image-generation-openai-chat-format",
+      "destination": "/guides/images"
+    },
+    {
+      "source": "/en-models/models/list-available-models-gemini-format",
+      "destination": "/quickstart/auth"
+    },
+    {
+      "source": "/en-models/models/list-available-models-openai-format",
+      "destination": "/quickstart/auth"
+    },
+    {
+      "source": "/en-videos/seedance-20/create-seedance-video-task",
+      "destination": "/guides/video"
+    },
+    {
+      "source": "/en-videos/seedance-20/get-seedance-video-content",
+      "destination": "/guides/video"
+    },
+    {
+      "source": "/en-videos/seedance-20/get-seedance-video-task-status",
+      "destination": "/guides/video"
+    },
+    {
+      "source": "/en-videos/videos/create-video-generation-task",
+      "destination": "/guides/video"
+    },
+    {
+      "source": "/en-videos/videos/get-video-generation-task-status",
+      "destination": "/guides/video"
+    },
+    {
+      "source": "/zh-chat/聊天（chat）/gemini-生成内容（文本-媒体识别）",
+      "destination": "/zh/guides/multimodal-input"
+    },
+    {
+      "source": "/zh-chat/聊天（chat）/创建-claude-消息",
+      "destination": "/zh/guides/chat"
+    },
+    {
+      "source": "/zh-chat/聊天（chat）/创建对话补全",
+      "destination": "/zh/guides/chat"
+    },
+    {
+      "source": "/zh-chat/聊天（chat）/创建模型响应（responses-格式）",
+      "destination": "/zh/guides/chat"
+    },
+    {
+      "source": "/zh-grokvideo/grok-imagine-视频/创建-grok-视频任务",
+      "destination": "/zh/guides/video"
+    },
+    {
+      "source": "/zh-grokvideo/grok-imagine-视频/获取-grok-视频任务状态",
+      "destination": "/zh/guides/video"
+    },
+    {
+      "source": "/zh-grokvideo/grok-imagine-视频/获取-grok-视频内容",
+      "destination": "/zh/guides/video"
+    },
+    {
+      "source": "/zh-images/nanobanana/nanobanana-openai-聊天格式生成图像",
+      "destination": "/zh/guides/images"
+    },
+    {
+      "source": "/zh-images/nanobanana/nanobanana-原生格式生成图像",
+      "destination": "/zh/guides/images"
+    },
+    {
+      "source": "/zh-images/图像（images）/生成图像",
+      "destination": "/zh/guides/images"
+    },
+    {
+      "source": "/zh-images/图像（images）/编辑图像",
+      "destination": "/zh/guides/images"
+    },
+    {
+      "source": "/zh-models/模型（models）/列出可用模型（gemini-格式）",
+      "destination": "/zh/quickstart/auth"
+    },
+    {
+      "source": "/zh-models/模型（models）/列出可用模型（openai-格式）",
+      "destination": "/zh/quickstart/auth"
+    },
+    {
+      "source": "/zh-videos/seedance-20/创建-seedance-视频任务",
+      "destination": "/zh/guides/video"
+    },
+    {
+      "source": "/zh-videos/seedance-20/获取-seedance-视频任务状态",
+      "destination": "/zh/guides/video"
+    },
+    {
+      "source": "/zh-videos/seedance-20/获取-seedance-视频内容",
+      "destination": "/zh/guides/video"
+    },
+    {
+      "source": "/zh-videos/视频（videos）/创建视频生成任务",
+      "destination": "/zh/guides/video"
+    },
+    {
+      "source": "/zh-videos/视频（videos）/获取视频生成任务状态",
+      "destination": "/zh/guides/video"
+    }
+  ]
 }

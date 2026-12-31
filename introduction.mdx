@@ -1,91 +1,33 @@
 ---
-title: "Introduction"
-description: "Welcome to InfinityBlue API documentation"
+title: "Groups, URLs and billing"
+description: "Match a key to a model, build the request URL and estimate usage."
 ---
 
-# InfinityBlue API
+## Choose a group first
 
-InfinityBlue provides an OpenAI-compatible API for GPT, Gemini, DeepSeek, Kimi and MiniMax. You can use the same SDK across providers.
+The [catalog](https://api.getinfinityblue.com/pricing) shows available models. Your key’s group and model restrictions determine which ones you can call. [Create a key](https://api.getinfinityblue.com/keys) for one of the groups below. Separate keys let you set budgets by task.
 
-## What you get
-
-<CardGroup cols={2}>
-  <Card title="Quickstart" icon="rocket" href="/quickstart/auth">
-    Get your first request working in 5 minutes
-  </Card>
-  <Card title="Model Selection" icon="microchip" href="/guides/model-selection">
-    Compare every supported model and pick the right one
-  </Card>
-  <Card title="Streaming" icon="bolt" href="/guides/streaming">
-    Return tokens to users as soon as they are produced
-  </Card>
-  <Card title="Multimodal Input" icon="image" href="/guides/multimodal-input">
-    Send images alongside text in a single turn
-  </Card>
-</CardGroup>
-
-## Authentication
-
-All requests require a Bearer token in the `Authorization` header:
-
-```bash
-curl https://api.getinfinityblue.com/v1/chat/completions \
-  -H "Authorization: Bearer YOUR_API_KEY" \
-  -H "Content-Type: application/json" \
-  -d '{
-    "model": "gpt-5.4",
-    "messages": [{"role": "user", "content": "Hello!"}]
-  }'
-```
-
-See [Authentication](/quickstart/auth) for instructions on obtaining and managing your API key.
-
-## Supported models
-
-The table below is a quick reference. For capability details and pricing see [Model Selection](/guides/model-selection) and the [live pricing page](https://api.getinfinityblue.com/pricing).
-
-### Chat & reasoning
-
-| Model | Provider | Notes |
+| Task | Key group | Start here |
 | --- | --- | --- |
-| `gpt-5.4` | OpenAI | Flagship — best overall quality |
-| `gpt-5.4-mini` | OpenAI | Fast and cost-efficient |
-| `gpt-5.5` | OpenAI | Latest generation |
-| `gpt-5.3-codex` | OpenAI | Optimised for code tasks |
-| `gemini-3.1-pro-preview` | Google | Long context, strong reasoning |
-| `gemini-2.5-pro` | Google | High-quality multimodal |
-| `gemini-2.5-flash` | Google | Fast and affordable |
-| `gemini-3-flash-preview` | Google | Latest Flash generation |
-| `deepseek-v4-pro` | DeepSeek | Advanced reasoning |
-| `deepseek-v4-flash` | DeepSeek | Lightweight DeepSeek |
-| `kimi-k3.2-flash` | Kimi | Data extraction, screenshots and test cases |
-| `kimi-k3.1-pro` | Kimi | Code review across files and long reports |
-| `kimi-k3.1-pro-highspeed` | Kimi | Interactive coding and long replies |
-| `kimi-k3` | Kimi | Document comparison and UI debugging |
-| `MiniMax-M4` | MiniMax | Large refactors and multi-step tool use |
-| `MiniMax-M3.1-Flash` | MiniMax | Code completion, log classification and screenshot extraction |
-| `MiniMax-M3` | MiniMax | Long documents and code changes based on screenshots |
+| GPT, DeepSeek, GLM | `gpt-chat` · `deepseek-chat` · `glm-chat` | [Chat](/guides/chat) |
+| Kimi chat | `kimi-chat` | `kimi-k3.2-flash` · `kimi-k3.1-pro` · `kimi-k3.1-pro-highspeed` · `kimi-k3` |
+| MiniMax chat | `minimax-chat` | `MiniMax-M4` · `MiniMax-M3.1-Flash` · `MiniMax-M3` |
+| Gemini | `gemini-chat-sale` | [Image input](/guides/multimodal-input) |
+| GPT Image · Nano Banana | `gpt-image` · `gemini-image-sale` | [Images](/guides/images) |
+| Seedance · HappyWan | `seedance-video` · `happywan-video` | [Video jobs](/guides/video) |
+| Omni · Muse · H3 | `google-video` · `muse-video` · `minimax-video` | [Video jobs](/guides/video) |
+| Speech, transcription, voices and scripts | `minimax-audio` | [Audio](/guides/minimax-audio) |
 
-When creating a token, select **Kimi 对话** (`kimi-chat`) for Kimi or **MiniMax 对话** (`minimax-chat`) for the MiniMax M series. Both groups support `POST /v1/chat/completions` and `POST /v1/responses`.
+## Choose the right base URL
 
-### Image generation
+- With curl or requests, append the full API path to `https://api.getinfinityblue.com`.
+- For the OpenAI SDK, set `base_url` to `https://api.getinfinityblue.com/v1`. The SDK appends the resource path. Check for a duplicated `/v1`.
+- Use the site root for native Gemini, Seedance, HappyWan and speech paths.
 
-| Model | Notes |
-| --- | --- |
-| `gpt-image-2` | OpenAI image generation |
-| `nanobanana` | Fast image generation |
-| `nanobanana_pro` | High-quality image generation |
-| `nanobanana_2` | Latest Nano Banana generation |
+## Estimate charges
 
-### Video generation
+Select the same group in the [catalog](https://api.getinfinityblue.com/pricing). Use the displayed CNY rates and units. Try a small sample and check its request ID in [usage history](https://api.getinfinityblue.com/usage-logs).
 
-| Model | Notes |
-| --- | --- |
-| `doubao-seedance-2-0-260128` | Bytedance video generation |
-| `veo_3_1` | Google Veo video generation |
-| `kling-v2-5-turbo` | Kling fast video generation |
-
-<Note>
-  If you find anything missing or unclear in these docs, open an issue or PR on
-  [GitHub](https://github.com/yzlltyyh/infinityblue-api-docs).
-</Note>
+- For chat, count input, output and cache usage separately. For rates per million tokens, multiply each count by its rate and divide by one million. Avoid double-counting cached input.
+- GPT Image charges per delivered image. Nano Banana separates input, text output and image output. Video costs vary with model, duration, resolution and references. See the [video guide](/guides/video).
+- Speech charges use billing characters. Transcription uses audio duration. Jobs may reserve credit before final settlement. Check [task history](https://api.getinfinityblue.com/usage-logs/task) after a submission timeout.

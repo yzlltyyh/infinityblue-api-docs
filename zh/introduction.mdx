@@ -1,75 +1,33 @@
 ---
-title: "介绍"
-description: "InfinityBlue API 是什么、支持哪些模型，以及如何接入"
+title: "分组、地址与计费"
+description: "确定令牌权限、选择请求地址、预估用量。"
 ---
 
-# InfinityBlue API 介绍
+## 先选分组
 
-InfinityBlue API 是一个 **OpenAI 兼容的统一 AI 模型网关**，将主流大模型聚合在同一个端点下。只需修改 `base_url`，任何面向 OpenAI 的 SDK、框架或教程均可直接复用，无需维护多套 Key 或适配不同协议。
+[模型广场](https://api.getinfinityblue.com/pricing)显示可选模型。实际请求还取决于令牌的分组和模型限制。点击[创建令牌](https://api.getinfinityblue.com/keys)，选择下表的分组。不同任务可以分别设置预算。
 
-## 支持的模型
+| 任务 | 令牌分组 | 开始使用 |
+| --- | --- | --- |
+| GPT、DeepSeek、GLM | `gpt-chat` · `deepseek-chat` · `glm-chat` | [对话](/zh/guides/chat) |
+| Kimi 对话 | `kimi-chat` | `kimi-k3.2-flash` · `kimi-k3.1-pro` · `kimi-k3.1-pro-highspeed` · `kimi-k3` |
+| MiniMax 对话 | `minimax-chat` | `MiniMax-M4` · `MiniMax-M3.1-Flash` · `MiniMax-M3` |
+| Gemini | `gemini-chat-sale` | [图片输入](/zh/guides/multimodal-input) |
+| GPT Image · Nano Banana | `gpt-image` · `gemini-image-sale` | [图片](/zh/guides/images) |
+| Seedance · HappyWan | `seedance-video` · `happywan-video` | [视频任务](/zh/guides/video) |
+| Omni · Muse · H3 | `google-video` · `muse-video` · `minimax-video` | [视频任务](/zh/guides/video) |
+| 配音、转写、音色和文稿 | `minimax-audio` | [语音](/zh/guides/minimax-audio) |
 
-### 对话模型
+## 请求地址
 
-| 系列 | 模型 ID |
-|---|---|
-| **OpenAI GPT** | `gpt-5.4`（旗舰）、`gpt-5.4-mini`（高性价比）、`gpt-5.5`、`gpt-5.3-codex`（代码专长） |
-| **Google Gemini** | `gemini-3.1-pro-preview`、`gemini-2.5-pro`、`gemini-2.5-flash`、`gemini-3-flash-preview` |
-| **DeepSeek** | `deepseek-v4-pro`、`deepseek-v4-flash` |
-| **Kimi** | `kimi-k3.2-flash`、`kimi-k3.1-pro`、`kimi-k3.1-pro-highspeed`、`kimi-k3` |
-| **MiniMax** | `MiniMax-M4`、`MiniMax-M3.1-Flash`、`MiniMax-M3` |
+- 用 curl 或 requests 时，从 `https://api.getinfinityblue.com` 加上完整接口路径。
+- 用 OpenAI SDK 时，将 `base_url` 设置为 `https://api.getinfinityblue.com/v1`。SDK 会追加资源路径，避免出现两个 `/v1`。
+- Gemini 原生、Seedance、HappyWan 与语音接口各有前缀，直接从站点根地址拼接。
 
-创建令牌时，Kimi 系列请选择 **Kimi 对话**（`kimi-chat`），MiniMax M 系列请选择 **MiniMax 对话**（`minimax-chat`）。两组均可使用 `POST /v1/chat/completions` 和 `POST /v1/responses`。
+## 怎样估算费用
 
-### 图像模型
+在[模型广场](https://api.getinfinityblue.com/pricing)选择同一分组，按人民币报价及页面标注的单位计算。先跑一条小样，记录请求 ID，在[使用记录](https://api.getinfinityblue.com/usage-logs)核对扣费。
 
-`gpt-image-2`、`nanobanana`、`nanobanana_pro`、`nanobanana_2`
-
-### 视频模型
-
-`doubao-seedance-2-0-260128`、`veo_3_1`、`kling-v2-5-turbo`
-
-## 接入方式
-
-所有请求统一发往：
-
-```
-https://api.getinfinityblue.com/v1
-```
-
-鉴权方式与 OpenAI 完全一致——`Authorization: Bearer YOUR_API_KEY`。使用 OpenAI Python / JS SDK 只需改一个参数：
-
-```python
-from openai import OpenAI
-
-client = OpenAI(
-    api_key="YOUR_API_KEY",
-    base_url="https://api.getinfinityblue.com/v1",
-)
-
-response = client.chat.completions.create(
-    model="gpt-5.4",
-    messages=[{"role": "user", "content": "你好"}],
-)
-```
-
-## 推荐阅读路径
-
-<Steps>
-  <Step title="拿到 API Key">
-    前往 [鉴权](/zh/quickstart/auth) 完成账号注册与 Key 申请。
-  </Step>
-  <Step title="跑通第一个请求">
-    阅读 [第一个请求](/zh/quickstart/first-request)，跟着示例复制粘贴即可。
-  </Step>
-  <Step title="了解错误码">
-    遇到报错时，参考 [错误处理](/zh/quickstart/errors) 排查问题。
-  </Step>
-  <Step title="选对模型">
-    阅读 [模型选择](/zh/guides/model-selection) 了解各模型的定位与适用场景。当前价格见 [价格页](https://api.getinfinityblue.com/pricing)。
-  </Step>
-</Steps>
-
-<Note>
-  本文档由本仓库的 OpenAPI 规范生成。发现错误或有补充，欢迎提 Issue 或 PR。中文用户提问时使用中文即可。
-</Note>
+- 对话按输入、输出和缓存用量分别计算。若单价按百万 Token 展示，用每类用量乘对应单价再除以一百万。避免将缓存命中部分重复计入普通输入。
+- GPT Image 按成图张数，Nano Banana 区分输入、文本输出和图片输出。视频按模型、时长、分辨率及参考素材计价，详见[视频指南](/zh/guides/video)。
+- 配音按计费字符，识别按音频时长。异步任务可能先占用额度，完成后再结算。提交超时请先检查[任务记录](https://api.getinfinityblue.com/usage-logs/task)。

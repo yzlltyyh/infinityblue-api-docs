@@ -1,114 +1,151 @@
 ---
-title: "Model Selection"
-description: "Choosing the right model for latency, cost, and capability"
+title: "Model selection and compatibility"
+description: "Compare 63 models and tools by task, key group and interface."
 ---
 
-# Model Selection
+Choose a task, then copy a model ID. Each table shows the key group to select. [Live rates](https://api.getinfinityblue.com/pricing) · [Create a key](https://api.getinfinityblue.com/keys)
 
-No single model wins on every axis. The right choice depends on what you are building, how fast it must respond, and how much you can spend per request. This guide walks through the trade-offs and ends with a curated capability table.
+## Chat and understanding
 
-## The three axes
+Sample results from December 31, 2026. Entries show the interfaces and behaviors observed. Vision used a known color, tools required tool_calls, and JSON was checked for object-shaped output. Avoid relying on omitted features.
 
-<CardGroup cols={3}>
-  <Card title="Latency" icon="gauge-high">
-    Time to first token (TTFT) and time to last token. Critical for chat UIs and voice agents.
-  </Card>
-  <Card title="Cost" icon="coins">
-    Price per million input and output tokens. High-volume pipelines are usually cost-bound. See the [live pricing page](https://api.getinfinityblue.com/pricing) for current numbers.
-  </Card>
-  <Card title="Capability" icon="wand-magic-sparkles">
-    Reasoning quality, instruction following, vision, tool use, JSON adherence, multilingual coverage.
-  </Card>
-</CardGroup>
+[Chat options](/guides/chat) · [Streaming](/guides/streaming) · [Image input](/guides/multimodal-input)
 
-Most production systems optimize a weighted blend of the three. A classification job that runs in batch overnight is cost-bound; a customer-facing assistant is latency-bound; an agent that plans multi-step actions is capability-bound.
+### `gpt-chat`
 
-## Decision flow
+| Model ID | Best fit | APIs | Chat features |
+| --- | --- | --- | --- |
+| `gpt-6.3-astra` | Review cross-module changes against architecture diagrams. About 1.05M tokens of context. | Chat · Responses | SSE · Vision · Tools · JSON |
+| `gpt-6.2-astra` | Compare technical proposals and surface conflicting constraints. | Chat · Responses | SSE · Vision · Tools · JSON |
+| `gpt-6-astra` | Break down algorithms and regression-test existing reasoning workflows. | Chat · Responses | SSE · Vision · Tools · JSON |
+| `gpt-6.2-sol` | A general starting point for debugging and unit tests. | Chat · Responses | SSE · Vision · Tools · JSON |
+| `gpt-6.1-sol` | Turn requirements into implementation plans and staged code changes. | Chat · Responses | SSE · Vision · Tools · JSON |
+| `gpt-6-sol` | Organize business rules and apply them to tables and text. | Chat · Responses | SSE · Vision · Tools · JSON |
+| `gpt-6.1-terra` | Draft help articles from screenshots and refine interface copy. | Chat · Responses | SSE · Vision · Tools · JSON |
+| `gpt-6-luna` | Extract ticket fields, classify short messages and label records. | Chat · Responses | SSE · Vision · Tools · JSON |
+| `codex-auto-review` | Review a focused diff against test constraints to find missing edge cases. | Chat · Responses | SSE · Vision · Tools · JSON |
+| `gpt-5.6-sol` | Maintain existing multi-step coding workflows and compare earlier outputs. | Chat · Responses | SSE · Vision · Tools · JSON |
+| `gpt-5.6-luna` | Keep established summarization and classification pipelines consistent. | Chat · Responses | SSE · Vision · Tools · JSON |
+| `gpt-5.6-terra` | Unavailable in testing. Use `gpt-6.1-terra` for writing and visual analysis. | Unavailable | None |
 
-<Steps>
-  <Step title="Pin the use case">
-    Write down the user-visible behavior. "Extract structured fields from invoices" is a use case. "Use AI" is not.
-  </Step>
-  <Step title="Identify the constraint">
-    Is latency, cost, or quality the binding constraint? You can usually only optimize one at a time.
-  </Step>
-  <Step title="Pick the smallest model that meets it">
-    Start with the smallest model that satisfies the constraint, then escalate only if evals show quality gaps.
-  </Step>
-  <Step title="Run an offline eval">
-    Build a 50-200 example eval set that mirrors production. Measure quality on every candidate model with the same prompt and the same judging criteria.
-  </Step>
-  <Step title="Re-evaluate on a schedule">
-    New model revisions land every few weeks. Re-run the eval on each release and promote when quality improves for a similar cost.
-  </Step>
-</Steps>
+### `gemini-chat-sale`
 
-## Model capability reference
+| Model ID | Best fit | APIs | Chat features |
+| --- | --- | --- | --- |
+| `gemini-4-carbon` | Examine code dependencies and compare research hypotheses with evidence. | Chat · Gemini · Messages | SSE · Vision · Tools · JSON |
+| `gemini-4-argon` | Work through math problems and translate algorithms into implementation steps. | Chat · Gemini · Messages | SSE · Vision · Tools · JSON |
+| `gemini-4-neon` | Synthesize source material and plan multi-step development tasks. | Chat · Gemini · Messages | SSE · Vision · Tools · JSON |
+| `gemini-4-hydrogen` | Interpret UI screenshots and iterate on component code. | Chat · Gemini · Messages | SSE · Vision · Tools · JSON |
+| `gemini-helium` | Frequent visual Q&A and code explanations. Copy this exact ID. | Chat · Gemini · Messages | SSE · Vision · Tools · JSON |
+| `gemini-3.8-flash` | Track intermediate decisions and summarize debugging clues across long workflows. | Chat · Gemini · Messages | SSE · Vision · Tools · JSON |
+| `gemini-3.7-flash` | Split multi-step scripts into tasks that can be checked individually. | Chat · Gemini · Messages | SSE · Vision · Tools · JSON |
+| `gemini-3.5-flash-lite` | High-volume translation, summaries and intent classification. | Chat · Gemini · Messages | SSE · Vision · Tools · JSON |
+| `gemini-3.1-pro-preview` | Cross-check reasoning against text and images. Retest this preview before upgrades. | Chat · Gemini · Messages | SSE · Vision · Tools · JSON |
+| `gemini-3-flash-preview` | Prototype interactive visual Q&A. Keep an alternative for this preview. | Chat · Gemini · Messages | SSE · Vision · Tools · JSON |
 
-<Info>
-  Prices are not listed here because they change frequently. Always check the [live pricing page](https://api.getinfinityblue.com/pricing) for current per-token rates.
-</Info>
+### `deepseek-chat`
 
-### OpenAI (GPT) models
+| Model ID | Best fit | APIs | Chat features |
+| --- | --- | --- | --- |
+| `deepseek-flash` | Chinese conversation, technical Q&A and screenshot interpretation for new apps. | Chat · Responses · Messages | SSE · Vision · Tools · JSON |
+| `deepseek-v4-flash` | Keep existing Flash integrations for short code and visual questions. | Chat · Responses · Messages | SSE · Vision · Tools · JSON |
+| `deepseek-v4-pro` | Complex text reasoning and program analysis. Choose Flash for images. | Chat · Responses · Messages | SSE · Tools · JSON |
 
-| Model | Best for | Notes |
+### `glm-chat`
+
+| Model ID | Best fit | APIs | Chat features |
+| --- | --- | --- | --- |
+| `glm-5.3` | Plan the next action from multi-turn text and tool results. | Chat · Responses | SSE · Tools · JSON |
+| `glm-5.3-flash` | Interpret UI screenshots, classify inputs and draft code snippets. | Chat · Responses | SSE · Vision · Tools · JSON |
+
+### `kimi-chat`
+
+| Model ID | Best fit | APIs | Chat features |
+| --- | --- | --- | --- |
+| `kimi-k3.2-flash` | Extract receipt fields, organize screenshots and expand test cases. | Chat · Responses | SSE · Vision · Tools · JSON |
+| `kimi-k3.1-pro` | Review cross-file calls and check figures across long reports. | Chat · Responses | SSE · Vision · Tools · JSON |
+| `kimi-k3.1-pro-highspeed` | Interactive code review and long answers where responsiveness matters. | Chat · Responses | SSE · Vision · Tools · JSON |
+| `kimi-k3` | Compare document revisions and diagnose UI problems from screenshots. | Chat · Responses | SSE · Vision · Tools · JSON |
+
+### `minimax-chat`
+
+| Model ID | Best fit | APIs | Chat features |
+| --- | --- | --- | --- |
+| `MiniMax-M4` | Coordinate several tool calls and plan cross-module refactors. | Chat · Responses | SSE · Vision · Tools · JSON |
+| `MiniMax-M3.1-Flash` | Complete short snippets, classify logs and extract fields from screenshots. | Chat · Responses | SSE · Vision · Tools · JSON |
+| `MiniMax-M3` | Long documents and iterative debugging. Prefer M4 when JSON matters. | Chat · Responses | SSE · Vision · Tools |
+
+## [Image generation and editing](/guides/images)
+
+### `gpt-image`
+
+| Model or tool ID | Best fit | Observed result |
 | --- | --- | --- |
-| `gpt-5.4` | Default chat, vision, tool use | Flagship model; best overall quality across tasks |
-| `gpt-5.4-mini` | High-volume classification, routing, extraction | Fastest and most cost-efficient in the GPT line |
-| `gpt-5.5` | Cutting-edge quality requirements | Latest generation; highest capability ceiling |
-| `gpt-5.3-codex` | Code generation, debugging, refactoring | Optimised for programming tasks |
+| `gpt-image-2.6` | Design posters, detailed illustrations and product finishes. | Generate, edit, chat |
+| `gpt-image-2.5` | Create product scenes and layout variations from a packshot. | Generate, edit, chat |
+| `gpt-image-2` | Draft product backgrounds, banners and compositions. | Generate, edit, chat |
 
-### Google Gemini models
+### `gemini-image-sale`
 
-| Model | Best for | Notes |
+| Model or tool ID | Best fit | Observed result |
 | --- | --- | --- |
-| `gemini-3.1-pro-preview` | Long-context analysis, careful instruction following | Excellent for large document understanding |
-| `gemini-2.5-pro` | High-quality multimodal tasks | Strong vision and reasoning combination |
-| `gemini-2.5-flash` | Fast multimodal at lower cost | Good balance of speed and quality |
-| `gemini-3-flash-preview` | Lowest-latency Gemini tasks | Latest Flash generation; fast and affordable |
+| `nanobanana_3` | Replace specific elements in a reference and iterate on designs. | Generate, edit, chat |
+| `nanobanana_2_1` | Create labeled diagrams and infographics. Keep the underscores in the ID. | Generate, edit, chat |
+| `nanobanana_pro` | Designs that need careful typography, placement and detail. | Generate, edit, chat |
+| `nanobanana_2` | Explore styles, palettes and reference variations in batches. | Generate, edit, chat |
+| `nanobanana` | Simple edits and text-to-image requests. Omit imageSize. | Generate, edit, chat |
 
-### DeepSeek models
+## [Video generation and delivery](/guides/video)
 
-| Model | Best for | Notes |
+### `seedance-video`
+
+| Model or tool ID | Best fit | Observed result |
 | --- | --- | --- |
-| `deepseek-v4-pro` | Multi-step reasoning, planning, hard math | Advanced reasoning; good alternative to heavy frontier models |
-| `deepseek-v4-flash` | Cost-sensitive reasoning tasks | Lighter-weight DeepSeek; faster and cheaper than Pro |
+| `seedance-2.0-mini` | Check framing and camera direction in a short draft. | MP4 downloaded |
+| `seedance-2.0-fast` | Compare prompt and motion variations. | MP4 downloaded |
+| `seedance-2.0` | Product shots and high-resolution delivery. Choose this ID for 4K. | MP4 downloaded |
+| `seedance-2.5` | Longer narrative shots and larger reference sets. | MP4 downloaded |
 
-### Kimi and MiniMax chat models
+### `happywan-video`
 
-When creating a token, select **Kimi 对话** (`kimi-chat`) for Kimi or **MiniMax 对话** (`minimax-chat`) for the MiniMax M series. Both groups support `POST /v1/chat/completions` and `POST /v1/responses`.
-
-| Model | Best for | Notes |
+| Model or tool ID | Best fit | Observed result |
 | --- | --- | --- |
-| `kimi-k3.2-flash` | Data extraction, screenshots and test cases | Start with `low` for frequent requests |
-| `kimi-k3.1-pro` | Code review across files and long reports | Defaults to `max` reasoning effort |
-| `kimi-k3.1-pro-highspeed` | Interactive coding and long replies | Faster output than the standard Pro model |
-| `kimi-k3` | Document comparison and UI debugging | Supports `low`, `high` and `max` reasoning effort |
-| `MiniMax-M4` | Large refactors and multi-step tool use | Supports parallel tool calls and JSON output |
-| `MiniMax-M3.1-Flash` | Code completion, log classification and screenshot extraction | Adjust reasoning effort to the task |
-| `MiniMax-M3` | Long documents and code changes based on screenshots | Uses input length tiers and supports priority service |
+| `happywan` | Combine many references or choose a shot length from 2 to 45 seconds. | MP4 downloaded |
 
-All seven models accept text and images and support tool calls. Kimi has a 1,048,576-token context window and MiniMax has a 1,000,000-token window. The following parameters apply to Chat Completions.
+### `minimax-video`
 
-- **Routine requests.** Try `kimi-k3.2-flash` or `MiniMax-M3.1-Flash` with `reasoning_effort` set to `low`. For in-depth reviews, try `kimi-k3.1-pro` or `MiniMax-M4`.
-- **Repeated prompts.** Kimi caches prefixes for five minutes by default. For requests spaced further apart, set `prompt_cache_options` to `{"mode":"implicit","ttl":"1h"}`. Cache writes and reads are billed separately.
-- **MiniMax M3.** Cached tokens count toward the input length. Above 512,000 input tokens, the long-context tier applies to the entire request. Set `service_tier` to `priority` to use priority service.
+| Model or tool ID | Best fit | Observed result |
+| --- | --- | --- |
+| `MiniMax-H3` | Short 768P clips in portrait, square and widescreen layouts. | MP4 downloaded |
 
-## Routing strategies
+### `google-video`
 
-A single application often needs more than one model. Common patterns:
+| Model or tool ID | Best fit | Observed result |
+| --- | --- | --- |
+| `omni_1_2_flash` | 720p text and reference videos in portrait or landscape. | MP4 downloaded |
+| `omni_1_1_flash` | Generate 720p clips for existing 1.1 workflows. | MP4 downloaded |
+| `omni_1_2_flash-fl` | Anchor the subject with a first frame and optionally define the ending. | MP4 downloaded |
+| `omni_1_2_flash-1K` | Landscape 1080p from text or reference images. | MP4 with an 8 s retry |
+| `omni_1_2_flash-fl-1K` | Landscape 1080p using a first frame or a pair of frames. | MP4 with an 8 s retry |
 
-- **Tiered routing.** Use a small, cheap model to classify the request, then escalate to a larger model only when the small model is not confident. Cuts cost without hurting quality on the hard cases.
-- **Cascading fallback.** Try the cheapest model first. If it returns a low confidence score, retry with the next model up. Useful for unpredictable traffic.
-- **Specialist per task.** Different models for different capabilities: `gpt-5.4` for chat, `gemini-2.5-pro` for multimodal analysis, `deepseek-v4-pro` for reasoning-heavy tasks. The gateway dispatches each call to the right upstream.
+### `muse-video`
 
-<Tip>
-  Most teams that revisit model selection quarterly find 2-3x cost savings without sacrificing quality, simply by retiring older defaults that the team never updated.
-</Tip>
+| Model or tool ID | Best fit | Observed result |
+| --- | --- | --- |
+| `muse-video` | Square compositions and fixed duration tiers from 20 to 60 seconds. | MP4 via result_url |
 
-## What to do when evals disagree
+## [Speech, transcription and tools](/guides/minimax-audio)
 
-- If two models tie on quality, pick the cheaper one.
-- If a model wins on a synthetic benchmark but loses on your real eval, trust your eval.
-- If a vendor publishes a flashy new model, wait for a third-party confirmation before adopting it for production.
-- If you must move fast, run the new model on a 5-10% traffic shadow and compare user-level outcomes before fully migrating.
+### `minimax-audio`
+
+| Model or tool ID | Best fit | Observed result |
+| --- | --- | --- |
+| `speech-2.8-turbo` | Start here for quick auditions of short scripts. | MP3 and subtitles |
+| `speech-2.8-hd` | Narrate final scripts, product demos and stories. | MP3 and subtitles |
+| `speech-2.6-turbo` | Audition lines in an established 2.6 voice workflow. | MP3 and subtitles |
+| `speech-2.6-hd` | Record additional narration for an existing 2.6 project. | MP3 and subtitles |
+| `speech-02-turbo` | Keep the 02 series for short announcements and spoken prompts. | MP3 and subtitles |
+| `speech-02-hd` | Add narration to long-form projects using the 02 series. | MP3 and subtitles |
+| `asr-1.0` | Transcribe audio, separate speaker turns and export SRT or VTT. | SRT · VTT |
+| `minimax-system-voices` | List system voices and copy a voice_id. | voice_id |
+| `minimax-speech-file` | Upload TXT or ZIP scripts for asynchronous narration. | file.file_id |

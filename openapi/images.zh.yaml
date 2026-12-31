@@ -1,1292 +1,823 @@
 openapi: 3.1.0
 info:
-  title: InfinityBlue API — 图像（Images）
-  version: "1.0.0"
-  summary: 图像生成与编辑接口
-  description: |
-    InfinityBlue 图像接口支持 OpenAI 原生格式与 NanoBanana（Gemini 原生）格式，
-    涵盖文生图、图像编辑以及多参考图融合生成等场景。
-
-    ## 认证
-
-    所有请求都需要在请求头中携带 API Key：
-
-    ```
-    Authorization: Bearer YOUR_API_KEY
-    ```
-
-    在 [控制台](https://api.getinfinityblue.com/console) 创建和管理你的 API Key。
-
-    ## 接口格式约定
-
-    | 路径前缀 | 兼容格式 |
-    | --- | --- |
-    | `/v1/images/*` | OpenAI Images API |
-    | `/v1/chat/completions` | OpenAI Chat Completions（NanoBanana OpenAI 格式） |
-    | `/v1beta/models/{model}:generateContent` | Google Gemini 原生（NanoBanana 原生格式） |
-  contact:
-    name: InfinityBlue
-    url: https://getinfinityblue.com
-
+  title: InfinityBlue · Images
+  version: 2026.12.31
+  description: 使用 INB 令牌。请在[模型广场](https://api.getinfinityblue.com/pricing)核对分组和当前价格。
 servers:
-  - url: https://api.getinfinityblue.com
-    description: 生产环境
-
+- url: https://api.getinfinityblue.com
 security:
-  - bearerAuth: []
-
+- bearerAuth: []
 tags:
-  - name: 图像（Images）
-    description: |
-      OpenAI 兼容的图像生成与编辑接口，支持 `gpt-image-2` 等模型。
-  - name: NanoBanana
-    description: |
-      NanoBanana 图像生成接口，支持原生 Gemini 格式与 OpenAI 聊天格式，
-      可用于文生图、多参考图融合及风格统一等场景。
-
+- name: GPT Image
+  description: GPT Image API
+- name: Nano Banana
+  description: Nano Banana API
+- name: Chat Images
+  description: Chat Images API
 paths:
   /v1/images/generations:
     post:
-      tags:
-        - 图像（Images）
-      summary: 生成图像
       operationId: createImageGeneration
-      description: |
-        根据文本提示词生成图像。支持 `gpt-image-2` 模型，
-        提供灵活的尺寸配置与多种输出格式。
-
-        完全兼容 OpenAI Images API——把官方 SDK 的 base URL 指向 InfinityBlue 即可直接使用。
+      tags:
+      - GPT Image
+      summary: 根据文字生成图片
+      description: 使用 `gpt-image` 分组，按实际出图张数计费。用 `data[0].b64_json` 获取图像。 [分步示例](/zh/guides/images).
       x-mint:
         metadata:
-          title: 生成图像
-          sidebarTitle: 文生图
-          description: 根据文本提示生成图像，支持多种尺寸、质量和输出格式
-        content: |
-          ## 可使用的模型
-
-          | 模型 ID | 说明 |
-          | --- | --- |
-          | `gpt-image-2` | GPT Image 2，支持灵活尺寸与多种输出格式 |
-
-          > 快照版本（如 `gpt-image-2-2026-04-21`）暂不可用，请使用 `gpt-image-2`。
-
-          ## 尺寸说明（`gpt-image-2`）
-
-          `size` 参数默认为 `auto`，支持灵活尺寸：
-          - 边长不超过 `3840px`
-          - 宽高均为 `16` 的倍数
-          - 长边与短边比例不超过 `3:1`
-          - 总像素介于 `655,360` 到 `8,294,400` 之间
-
-          常用预设：`1024x1024`、`1536x1024`（横向）、`1024x1536`（纵向）、
-          `2048x2048`、`2048x1152`、`3840x2160`、`2160x3840`。
-
-          也支持自定义尺寸（如 `1024x768`），只要宽高均为 16 的倍数且符合上述约束即可。
-
-          ## 流式输出
-
-          本站暂不支持流式输出。`stream` 和 `partial_images` 参数会被接受但不生效，
-          响应始终以完整 JSON 一次性返回。
-
-          ## 质量与格式
-
-          - `quality`：本站暂不支持 `quality` 分档，统一使用 `auto` 级别输出。
-            参数会被接受但各级别间无实际差异。
-          - `output_format`：`png`（默认）/ `jpeg` / `webp`
-          - `output_compression`：仅对 `jpeg` / `webp` 生效，取值 `0`–`100`
-
+          title: 根据文字生成图片
+          sidebarTitle: 根据文字生成图片
+        content: 使用 `gpt-image` 分组，按实际出图张数计费。用 `data[0].b64_json` 获取图像。 [分步示例](/zh/guides/images).
       requestBody:
         required: true
         content:
           application/json:
             schema:
-              $ref: "#/components/schemas/ImageGenerationRequest"
-            examples:
-              basic:
-                summary: 基础方图
-                value:
-                  model: gpt-image-2
-                  prompt: 一只可爱的海獭宝宝漂浮在蓝色海面上
-                  size: 1024x1024
-              landscape:
-                summary: 横向宽屏图
-                value:
-                  model: gpt-image-2
-                  prompt: 未来都市夜景，霓虹灯倒映在雨后的街道上，赛博朋克风格
-                  size: 1536x1024
-                  output_format: png
-              jpeg_compressed:
-                summary: JPEG 压缩输出
-                value:
-                  model: gpt-image-2
-                  prompt: 宁静的日式庭院，樱花飘落，阳光透过树叶洒下
-                  output_format: jpeg
-                  output_compression: 80
-                  size: 1024x1024
-              portrait:
-                summary: 纵向竖图
-                value:
-                  model: gpt-image-2
-                  prompt: 一座古老的灯塔矗立在悬崖边，海浪拍打着礁石，日落余晖
-                  size: 1024x1536
-                  output_format: png
-              webp_output:
-                summary: WebP 格式输出
-                value:
-                  model: gpt-image-2
-                  prompt: 一碗热气腾腾的日式拉面，俯视角度，美食摄影风格
-                  size: 1024x1024
-                  output_format: webp
-                  output_compression: 90
-              url_response:
-                summary: 返回图片 URL
-                value:
-                  model: gpt-image-2
-                  prompt: 简约风格的红苹果图标，扁平设计，白色背景
-                  size: 1024x1024
-                  response_format: url
+              $ref: '#/components/schemas/GenerateInput'
+            example:
+              model: gpt-image-2.6
+              prompt: A yellow ceramic cup on a blue table, soft daylight.
+              size: 1024x1024
+              n: 1
       responses:
-        "200":
-          description: 成功生成图像
+        '200':
+          description: 成功。
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/ImageGenerationResponse"
-        "400":
-          description: 请求参数错误
+                $ref: '#/components/schemas/ImageResult'
+        '400':
+          description: 检查必填字段、类型及互斥选项。
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/ErrorResponse"
-        "401":
-          description: API Key 无效或缺失
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: 检查令牌和 Authorization 请求头。
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/ErrorResponse"
-        "429":
-          description: 请求频率超限
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: 检查分组及模型权限。
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/ErrorResponse"
-        "500":
-          description: 服务器内部错误
+                $ref: '#/components/schemas/ErrorResponse'
+        '429':
+          description: 降低并发，稍后重试。
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/ErrorResponse"
-
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          description: 记录请求 ID，重试前检查任务记录。
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
   /v1/images/edits:
     post:
-      tags:
-        - 图像（Images）
-      summary: 编辑图像
       operationId: createImageEdit
-      description: |
-        根据原始图像和文本提示创建编辑或扩展后的图像。
-        支持 `gpt-image-2` 模型，可传入多张参考图实现风格统一或素材融合。
-
-        请求体支持 `multipart/form-data`（上传文件）和 `application/json`（base64 data URL）两种格式。
+      tags:
+      - GPT Image
+      summary: 上传图片并编辑
+      description: 用 multipart/form-data 上传 image 文件，交给客户端生成 boundary。prompt 中同时写出要改变和保留的内容。 [分步示例](/zh/guides/images).
       x-mint:
         metadata:
-          title: 编辑图像
-          sidebarTitle: 图像编辑
-          description: 基于参考图和文本提示编辑图像，支持遮罩区域与多参考图输入
-        content: |
-          ## 多参考图
-
-          通过 `images` 字段可传入 1–16 张额外参考图（URL、base64 或 File ID），
-          配合主图 `image` 实现多图参考生成。
-
-          ## 请求格式
-
-          支持两种请求格式：
-          - **`multipart/form-data`**：以文件方式上传图像
-          - **`application/json`**：以 base64 data URL（如 `data:image/jpeg;base64,...`）传入图像
-
-          ## 遮罩说明
-
-          - `mask` 和 `input_image_mask` 参数会被接受但当前不生效，
-            编辑始终作用于整图。如需局部编辑，建议在客户端自行合成。
-
-          ## 输出尺寸
-
-          建议显式传入 `size` 参数以获得可控的输出尺寸。
-          不传 `size` 时，输出尺寸可能受输入图像影响而不稳定。
-
-          ## `gpt-image-2` 特有参数
-
-          | 参数 | 说明 |
-          | --- | --- |
-          | `images`（多参考图） | 支持 1–16 张参考图 |
-          | `input_fidelity` | 自动高保真，API 忽略手动设置 |
-
+          title: 上传图片并编辑
+          sidebarTitle: 上传图片并编辑
+        content: 用 multipart/form-data 上传 image 文件，交给客户端生成 boundary。prompt 中同时写出要改变和保留的内容。 [分步示例](/zh/guides/images).
       requestBody:
         required: true
         content:
-          application/json:
-            schema:
-              $ref: "#/components/schemas/ImageEditJsonRequest"
-            examples:
-              basic_edit:
-                summary: 单参考图编辑
-                value:
-                  model: gpt-image-2
-                  prompt: 把主图中的笔头替换成参考图中的圆头软质刷头，其余不变
-                  image: "data:image/jpeg;base64,<主图base64数据>"
-                  images:
-                    - "data:image/jpeg;base64,<参考图base64数据>"
-                  size: 1024x1024
-              multi_reference:
-                summary: 多参考图风格融合
-                value:
-                  model: gpt-image-2
-                  prompt: 参考这些图片的风格，重新设计主图的配色方案
-                  image: "data:image/jpeg;base64,<主图base64数据>"
-                  images:
-                    - "data:image/jpeg;base64,<参考图1>"
-                    - "data:image/jpeg;base64,<参考图2>"
-                  size: 1536x1024
-                  output_format: png
-              jpeg_output:
-                summary: JPEG 格式输出
-                value:
-                  model: gpt-image-2
-                  prompt: 将主图中的产品背景替换为纯白摄影棚效果
-                  image: "data:image/jpeg;base64,<主图base64数据>"
-                  size: 2048x2048
-                  output_format: jpeg
-                  output_compression: 85
-                  response_format: url
           multipart/form-data:
             schema:
-              $ref: "#/components/schemas/ImageEditRequest"
+              $ref: '#/components/schemas/EditInput'
+            example:
+              model: gpt-image-2.5
+              image: '@photo.png'
+              prompt: Change the cup to yellow. Keep the background.
+              n: 1
+              size: 1024x1024
+          application/json:
+            schema:
+              type: object
+              properties:
+                model:
+                  type: string
+                  enum:
+                  - gpt-image-2.5
+                  - gpt-image-2.6
+                  - gpt-image-2
+                  description: 按令牌分组选择，区分大小写。
+                prompt:
+                  type: string
+                  minLength: 1
+                  description: 描述主体、构图、光线和需要保留的细节。
+                n:
+                  type: integer
+                  minimum: 1
+                  default: 1
+                  description: 验证示例为单张。处理全部返回项。
+                size:
+                  type: string
+                  enum:
+                  - 1024x1024
+                  - 1536x1024
+                  - 1024x1536
+                  - auto
+                  description: 已验证方图和横图。竖图和自动尺寸请先小样测试。
+                quality:
+                  type: string
+                  enum:
+                  - auto
+                  - low
+                  - medium
+                  - high
+                  description: 样例使用 medium。此字段不能保证固定文件大小。
+                background:
+                  type: string
+                  enum:
+                  - auto
+                  - opaque
+                  - transparent
+                  description: 示例使用 opaque。透明背景需要支持透明度的实际输出。
+                output_format:
+                  type: string
+                  enum:
+                  - png
+                  - jpeg
+                  - webp
+                  description: 即使请求 jpeg 也可能收到 PNG，请识别文件头。
+                output_compression:
+                  type: integer
+                  minimum: 0
+                  maximum: 100
+                  description: 压缩质量提示，仅适用于有损格式。
+                response_format:
+                  type: string
+                  enum:
+                  - b64_json
+                  - url
+                  description: 默认读取 b64_json，返回 url 时立即下载。
+                user:
+                  type: string
+                  description: 可选匿名标识。
+                image:
+                  type: string
+                  description: 带 MIME 的 data URI，示例为 PNG。
+                input_fidelity:
+                  type: string
+                  description: 兼容字段，不保证生效。请核对返回的文件。
+              required:
+              - model
+              - prompt
+              - image
+            example:
+              model: gpt-image-2.5
+              image: data:image/png;base64,REPLACE_WITH_BASE64
+              prompt: Change the cup to yellow.
+              size: 1024x1536
+              n: 1
       responses:
-        "200":
-          description: 成功生成编辑图像
+        '200':
+          description: 成功。
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/ImageGenerationResponse"
-        "400":
-          description: 请求参数错误
+                $ref: '#/components/schemas/ImageResult'
+        '400':
+          description: 检查必填字段、类型及互斥选项。
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/ErrorResponse"
-        "401":
-          description: API Key 无效或缺失
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: 检查令牌和 Authorization 请求头。
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/ErrorResponse"
-        "429":
-          description: 请求频率超限
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: 检查分组及模型权限。
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/ErrorResponse"
-        "500":
-          description: 服务器内部错误
+                $ref: '#/components/schemas/ErrorResponse'
+        '429':
+          description: 降低并发，稍后重试。
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/ErrorResponse"
-
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          description: 记录请求 ID，重试前检查任务记录。
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
   /v1beta/models/{model}:generateContent:
     post:
-      tags:
-        - NanoBanana
-      summary: NanoBanana 原生格式生成图像
       operationId: createNanoBananaImageNative
-      description: |
-        通过 Gemini 原生格式调用 NanoBanana 图像生成模型。
-        支持文生图、单图参考编辑及多图参考融合生成，
-        可指定宽高比（`aspectRatio`）和分辨率等级（`imageSize`）。
-
-        路径参数 `model` 传入 NanoBanana 模型 ID，例如 `nanobanana_pro`。
+      tags:
+      - Nano Banana
+      summary: 生成或编辑 Nano Banana 图片
+      description: 使用 `gemini-image-sale`。遍历所有 parts，按 inlineData.mimeType 保存 data。只有文字时请检查 finishReason 和提示词。 [分步示例](/zh/guides/images).
       x-mint:
         metadata:
-          title: NanoBanana 原生格式
-          sidebarTitle: NanoBanana（Gemini 格式）
-          description: 使用 Gemini 原生协议调用 NanoBanana，支持多图参考与高清输出
-        content: |
-          ## 可使用的模型
-
-          | 模型 ID | 说明 |
-          | --- | --- |
-          | `nanobanana` | 标准版，均衡速度与质量 |
-          | `nanobanana_pro` | 高质量版，适合产品图、精细风格统一 |
-          | `nanobanana_2` | 第二代，特价分组**仅支持 OpenAI 聊天格式**（见独立接口） |
-
-          ## 多图参考
-
-          在 `contents[].parts` 中连续追加多个 `inline_data` 对象，
-          每个对象对应一张参考图的 Base64 数据，即可实现多图参考输入。
-
-          ## 分辨率配置
-
-          `generationConfig.imageConfig` 中：
-          - `aspectRatio`：`1:1`、`3:4`、`4:3`、`9:16`、`16:9`
-          - `imageSize`：`1K`、`2K`、`4K`
-
-          ## 思考内容
-
-          设置 `generationConfig.thinkingConfig.includeThoughts: true`
-          可在响应中返回模型的推理过程。
+          title: 生成或编辑 Nano Banana 图片
+          sidebarTitle: 生成或编辑 Nano Banana 图片
+        content: 使用 `gemini-image-sale`。遍历所有 parts，按 inlineData.mimeType 保存 data。只有文字时请检查 finishReason 和提示词。 [分步示例](/zh/guides/images).
       parameters:
-        - name: model
-          in: path
-          required: true
-          description: |
-            NanoBanana 模型 ID，例如 `nanobanana_pro`。
-            可选值：`nanobanana`、`nanobanana_pro`。
-          schema:
-            type: string
-          example: nanobanana_pro
+      - name: model
+        in: path
+        required: true
+        description: 填写模型 ID。
+        schema:
+          type: string
+          enum:
+          - nanobanana_2_1
+          - nanobanana_3
+          - nanobanana_pro
+          - nanobanana_2
+          - nanobanana
+          description: 按令牌分组选择，区分大小写。
+        example: nanobanana_3
       requestBody:
         required: true
         content:
           application/json:
             schema:
-              $ref: "#/components/schemas/NanoBananaRequest"
-            examples:
-              text_to_image:
-                summary: 文生图（基础）
-                value:
-                  contents:
-                    - role: user
-                      parts:
-                        - text: 画一只猫，坐在月光下的屋顶上
-                  generationConfig:
-                    responseModalities:
-                      - TEXT
-                      - IMAGE
-                    imageConfig:
-                      aspectRatio: "16:9"
-                      imageSize: 4K
-              with_thinking:
-                summary: 返回思考内容
-                value:
-                  contents:
-                    - role: user
-                      parts:
-                        - text: 画一只猫，坐在月光下的屋顶上
-                  generationConfig:
-                    thinkingConfig:
-                      includeThoughts: true
-                    responseModalities:
-                      - TEXT
-                      - IMAGE
-                    imageConfig:
-                      aspectRatio: "16:9"
-                      imageSize: 4K
-              multi_reference:
-                summary: 多图参考融合
-                value:
-                  contents:
-                    - role: user
-                      parts:
-                        - text: 结合这两张参考图，生成一张统一风格的产品宣传图，保留主体轮廓，整体更高级、简洁、明亮
-                        - inline_data:
-                            mimeType: image/jpeg
-                            data: "<base64_image_1>"
-                        - inline_data:
-                            mimeType: image/jpeg
-                            data: "<base64_image_2>"
-                  generationConfig:
-                    responseModalities:
-                      - TEXT
-                      - IMAGE
-                    imageConfig:
-                      aspectRatio: "1:1"
-                      imageSize: 2K
+              $ref: '#/components/schemas/NanoInput'
+            example:
+              contents:
+              - role: user
+                parts:
+                - text: A yellow ceramic cup on a blue table, soft daylight.
+              generationConfig:
+                responseModalities:
+                - TEXT
+                - IMAGE
+                imageConfig:
+                  aspectRatio: '1:1'
       responses:
-        "200":
-          description: 成功生成图像
+        '200':
+          description: 成功。
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/NanoBananaResponse"
-        "400":
-          description: 请求参数错误
+                $ref: '#/components/schemas/GeminiResult'
+        '400':
+          description: 检查必填字段、类型及互斥选项。
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/ErrorResponse"
-        "401":
-          description: API Key 无效或缺失
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: 检查令牌和 Authorization 请求头。
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/ErrorResponse"
-        "429":
-          description: 请求频率超限
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: 检查分组及模型权限。
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/ErrorResponse"
-        "500":
-          description: 服务器内部错误
+                $ref: '#/components/schemas/ErrorResponse'
+        '429':
+          description: 降低并发，稍后重试。
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/ErrorResponse"
-
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          description: 记录请求 ID，重试前检查任务记录。
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
   /v1/chat/completions:
     post:
+      operationId: createImageViaChat
       tags:
-        - NanoBanana
-      summary: NanoBanana OpenAI 聊天格式生成图像
-      operationId: createNanoBananaImageViaChat
-      description: |
-        通过 OpenAI Chat Completions 格式调用 NanoBanana 图像生成模型。
-        适合已使用 OpenAI SDK 的场景，或需要使用特价分组的 `nanobanana_2` 模型时
-        （该模型**仅支持此格式**，不支持 Gemini 原生格式）。
-
-        图像以 Markdown 格式内嵌于响应消息的 `content` 字段中：
-        `![image](data:image/jpeg;base64,<图片base64>)`。
-
-        通过 `extra_body.google.image_config` 配置宽高比和分辨率。
-
-        > **注意**：此接口路径 `/v1/chat/completions` 与聊天补全接口相同，
-        > 但 `model` 字段传入 NanoBanana 模型 ID 时，InfinityBlue 会自动路由到图像生成后端。
-        > 在 Mintlify 文档体系中，本页面作为独立的图像生成文档页呈现；
-        > 如需对接文档构建工具，请确认路径复用不会导致 operationId 冲突。
+      - Chat Images
+      summary: 在对话中生成图片
+      description: GPT Image 常返回图片链接，Nano Banana 常返回 data URI。读取 choices[0].message.content 中的图片。需要结构化返回时优先使用相应的图片接口。 [分步示例](/zh/guides/images).
       x-mint:
         metadata:
-          title: NanoBanana OpenAI 聊天格式
-          sidebarTitle: NanoBanana（OpenAI 格式）
-          description: 通过 OpenAI 聊天接口调用 NanoBanana，适合特价分组及 OpenAI SDK 用户
-        content: |
-          ## 可使用的模型
-
-          | 模型 ID | 说明 |
-          | --- | --- |
-          | `nanobanana` | 标准版 |
-          | `nanobanana_pro` | 高质量版 |
-          | `nanobanana_2` | 第二代，**特价分组专用，仅支持此格式** |
-
-          ## 图像配置
-
-          通过请求体的 `extra_body` 字段传入 Google 扩展参数：
-
-          ```json
-          {
-            "extra_body": {
-              "google": {
-                "image_config": {
-                  "aspect_ratio": "16:9",
-                  "image_size": "2K"
-                }
-              }
-            }
-          }
-          ```
-
-          ## 响应格式
-
-          图像以 Markdown 内嵌于 `choices[0].message.content`：
-
-          ```
-          ![image](data:image/jpeg;base64,/9j/4AAQ...)
-          ```
-
-          ## 与聊天接口的关系
-
-          路径 `/v1/chat/completions` 被聊天补全接口共用；此处专门描述
-          `model` 为 NanoBanana ID 时的图像生成行为与特有的 `extra_body` 参数。
+          title: 在对话中生成图片
+          sidebarTitle: 在对话中生成图片
+        content: GPT Image 常返回图片链接，Nano Banana 常返回 data URI。读取 choices[0].message.content 中的图片。需要结构化返回时优先使用相应的图片接口。 [分步示例](/zh/guides/images).
       requestBody:
         required: true
         content:
           application/json:
             schema:
-              $ref: "#/components/schemas/NanoBananaChatRequest"
-            examples:
-              basic:
-                summary: 基础文生图
-                value:
-                  model: nanobanana_pro
-                  stream: false
-                  messages:
-                    - role: user
-                      content: 画一只猫，坐在月光下的屋顶上
-                  extra_body:
-                    google:
-                      image_config:
-                        aspect_ratio: "16:9"
-                        image_size: 2K
-              nanobanana2_budget:
-                summary: NanoBanana 2（特价分组）
-                value:
-                  model: nanobanana_2
-                  stream: false
-                  messages:
-                    - role: user
-                      content: 一只熊猫坐在竹林里吃竹子，水彩画风格
-                  extra_body:
-                    google:
-                      image_config:
-                        aspect_ratio: "1:1"
-                        image_size: 1K
+              type: object
+              properties:
+                model:
+                  type: string
+                  enum:
+                  - gpt-image-2.5
+                  - gpt-image-2.6
+                  - gpt-image-2
+                  - nanobanana_2_1
+                  - nanobanana_3
+                  - nanobanana_pro
+                  - nanobanana_2
+                  - nanobanana
+                  description: 按令牌分组选择，区分大小写。
+                messages:
+                  type: array
+                  items:
+                    $ref: '#/components/schemas/Message'
+                  minItems: 1
+                stream:
+                  type: boolean
+                  default: false
+                extra_body:
+                  type: object
+                  properties: {}
+                  description: 部分 SDK 用于传入附加字段。控制比例请优先使用原生格式。
+              required:
+              - model
+              - messages
+            example:
+              model: nanobanana_3
+              messages:
+              - role: user
+                content: A yellow ceramic cup on a blue table, soft daylight.
+              stream: false
       responses:
-        "200":
-          description: 成功生成图像
+        '200':
+          description: 成功。
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/NanoBananaChatResponse"
-        "400":
-          description: 请求参数错误
+                $ref: '#/components/schemas/ChatResult'
+        '400':
+          description: 检查必填字段、类型及互斥选项。
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/ErrorResponse"
-        "401":
-          description: API Key 无效或缺失
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: 检查令牌和 Authorization 请求头。
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/ErrorResponse"
-        "429":
-          description: 请求频率超限
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: 检查分组及模型权限。
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/ErrorResponse"
-        "500":
-          description: 服务器内部错误
+                $ref: '#/components/schemas/ErrorResponse'
+        '429':
+          description: 降低并发，稍后重试。
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/ErrorResponse"
-
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          description: 记录请求 ID，重试前检查任务记录。
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
 components:
   securitySchemes:
     bearerAuth:
       type: http
       scheme: bearer
-      bearerFormat: API Key
-      description: |
-        使用 Bearer Token 认证，格式：`Authorization: Bearer sk-xxxxxx`。
-        在 [控制台](https://api.getinfinityblue.com/console) 获取 API Key。
-
   schemas:
-    ImageGenerationRequest:
+    ErrorResponse:
       type: object
-      required:
-        - model
-        - prompt
-      description: 图像生成请求体。
       properties:
-        model:
-          type: string
-          description: |
-            用于图像生成的模型 ID，传入 `gpt-image-2`。
-            快照版本（如 `gpt-image-2-2026-04-21`）暂不可用。
-          examples:
-            - gpt-image-2
-        prompt:
-          type: string
-          description: |
-            所需图像的文本描述。对于 `gpt-image-2`，最长支持 32,000 个字符。
-          examples:
-            - 一只可爱的海獭宝宝漂浮在蓝色海面上
-        n:
-          type: integer
-          minimum: 1
-          maximum: 1
-          default: 1
-          description: |
-            本站暂不支持 `n` 参数，默认 `n=1`，每次请求输出 1 张图片。
-            如需多张图片，请循环调用接口。
-        size:
-          type: string
-          default: auto
-          description: |
-            生成图像的尺寸。对于 `gpt-image-2`，默认为 `auto`，支持灵活尺寸（边长不超过
-            3840px、宽高均为 16 的倍数、长宽比不超过 3:1、总像素在 655,360–8,294,400 之间）；
-            常用预设包括 `1024x1024`、`1536x1024`、`1024x1536`、`2048x2048`、
-            `2048x1152`、`3840x2160`、`2160x3840`。
-          examples:
-            - 1024x1024
-            - 1536x1024
-            - auto
-        background:
-          type: string
-          description: |
-            生成图像的背景设置。对于 `gpt-image-2`，默认为 `auto`，
-            可选 `opaque`（不透明）或 `auto`。
-            `gpt-image-2` 不支持 `transparent`（透明背景），传入该值会返回 400 错误。
-          enum:
-            - opaque
-            - transparent
-            - auto
-        moderation:
-          type: string
-          description: |
-            内容审核级别。对于 `gpt-image-2`，默认为 `auto`（标准），
-            可选 `low`（宽松）。
-          enum:
-            - auto
-            - low
-        quality:
-          type: string
-          description: |
-            本站暂不支持 `quality` 分档，统一使用 `auto` 级别输出。
-            参数会被接受但各级别间无实际差异。
-          enum:
-            - low
-            - medium
-            - high
-            - auto
-        stream:
-          type: boolean
-          default: false
-          description: |
-            本站暂不支持流式输出。参数会被接受但不生效，
-            响应始终以完整 JSON 一次性返回。
-        style:
-          type: string
-          description: |
-            图像风格参数，仅 DALL·E 3 支持。
-            `gpt-image-2` 下参数会被接受但无实际效果。
-        output_format:
-          type: string
-          description: |
-            生成图像的输出格式。对于 `gpt-image-2`，默认为 `png`，
-            可选 `png`、`jpeg`、`webp`。仅 GPT Image 系列支持此参数。
-          enum:
-            - png
-            - jpeg
-            - webp
-        output_compression:
-          type: integer
-          minimum: 0
-          maximum: 100
-          description: |
-            输出图像的压缩质量（0–100）。对于 `gpt-image-2`，
-            仅在 `output_format` 为 `jpeg` 或 `webp` 时生效。
-        partial_images:
-          type: integer
-          minimum: 0
-          maximum: 3
-          default: 0
-          description: |
-            流式返回时的中间帧数量（0–3）。依赖流式输出功能，
-            由于本站暂不支持流式输出，此参数当前不可用。
-        response_format:
-          type: string
-          default: b64_json
-          description: |
-            返回图像的格式。默认为 `b64_json`，返回 Base64 编码的图像数据；
-            设为 `url` 时返回图像的临时访问 URL（建议尽快下载或转存）。
-          enum:
-            - b64_json
-            - url
-        user:
-          type: string
-          description: |
-            代表终端用户的唯一标识符，可用于监控和滥用检测。
-
-    ImageGenerationResponse:
-      type: object
-      description: 图像生成响应体。
-      properties:
-        created:
-          type: integer
-          description: 创建时间的 Unix 时间戳（秒）。
-          examples:
-            - 1713833628
-        data:
-          type: array
-          description: 生成的图像列表。
-          items:
-            type: object
+        error:
+          anyOf:
+          - type: string
+          - type: object
             properties:
-              b64_json:
+              message:
                 type: string
-                description: Base64 编码的图像数据（当 `response_format=b64_json` 时返回）。
-              url:
+              type:
                 type: string
-                description: 图像的临时访问 URL（当 `response_format=url` 时返回）。
-        usage:
-          $ref: "#/components/schemas/ImageUsage"
-
-    ImageUsage:
+              param:
+                type: string
+              code:
+                anyOf:
+                - type: string
+                - type: integer
+        code:
+          type: string
+        message:
+          type: string
+        request_id:
+          type: string
+    Usage:
       type: object
-      description: 本次请求的 token 用量统计。
       properties:
+        prompt_tokens:
+          type: integer
+        completion_tokens:
+          type: integer
         total_tokens:
           type: integer
-          description: 总消耗 token 数。
         input_tokens:
           type: integer
-          description: 输入消耗的 token 数。
         output_tokens:
           type: integer
-          description: 输出消耗的 token 数（含图像生成 token）。
+        prompt_tokens_details:
+          type: object
+          properties: {}
+        completion_tokens_details:
+          type: object
+          properties: {}
         input_tokens_details:
           type: object
-          description: 输入 token 明细。
-          properties:
-            text_tokens:
-              type: integer
-              description: 文本 token 数。
-            image_tokens:
-              type: integer
-              description: 图像 token 数。
-
-    ImageEditRequest:
+          properties: {}
+        output_tokens_details:
+          type: object
+          properties: {}
+      description: 按返回字段读取用量。缺失的细分值不代表零。
+    InlineData:
       type: object
-      required:
-        - image
-        - prompt
-      description: 图像编辑请求体（`multipart/form-data`）。
-      properties:
-        image:
-          type: string
-          format: binary
-          description: |
-            要编辑的主图像文件。对于 `gpt-image-2`，可作为参考图之一使用；
-            如未提供遮罩，建议通过 `input_image_mask` 指定编辑区域。
-        images:
-          type: array
-          description: |
-            额外参考图像列表，支持 1–16 张。接受 URL、base64 或 File ID。
-            可在此字段提供多张参考图；其余参数规则与图像生成接口一致。
-          items:
-            type: string
-        mask:
-          type: string
-          format: binary
-          description: |
-            遮罩图像文件，其完全透明区域（alpha=0）指定编辑位置。
-            本站当前不支持遮罩编辑，参数会被接受但不生效，编辑始终作用于整图。
-        input_image_mask:
-          type: string
-          format: binary
-          description: |
-            `gpt-image-2` 专用遮罩字段。
-            本站当前不支持遮罩编辑，参数会被接受但不生效，编辑始终作用于整图。
-        prompt:
-          type: string
-          description: 所需图像的文本描述，最大长度为 1000 个字符。
-          examples:
-            - 把图中的猫换成一只柴犬，保持背景不变
-        n:
-          type: integer
-          minimum: 1
-          default: 1
-          description: |
-            本站暂不支持 `n` 参数，默认 `n=1`，每次请求输出 1 张图片。
-            如需多张图片，请循环调用接口。
-        size:
-          type: string
-          description: |
-            生成图像的尺寸。对于 `gpt-image-2`，参数规则与生成接口一致，
-            默认为 `auto`，支持灵活尺寸及常用预设（如 `1024x1024`、`1536x1024`）。
-          examples:
-            - 1024x1024
-        response_format:
-          type: string
-          description: 返回图像的格式，必须是 `url` 或 `b64_json`。
-          enum:
-            - url
-            - b64_json
-        input_fidelity:
-          type: string
-          description: |
-            输入保真度设置。对于 `gpt-image-2`，强制高保真，
-            API 会自动忽略此参数的手动设置。
-        model:
-          type: string
-          description: |
-            使用的图像模型，传入 `gpt-image-2`。
-            快照版本（如 `gpt-image-2-2026-04-21`）暂不可用。
-          examples:
-            - gpt-image-2
-        quality:
-          type: string
-          description: |
-            本站暂不支持 `quality` 分档，统一使用 `auto` 级别输出。
-            参数会被接受但各级别间无实际差异。
-          enum:
-            - low
-            - medium
-            - high
-            - auto
-        output_format:
-          type: string
-          description: |
-            输出图像的格式。默认为 `png`，可选 `png`、`jpeg`、`webp`。
-          enum:
-            - png
-            - jpeg
-            - webp
-        output_compression:
-          type: integer
-          minimum: 0
-          maximum: 100
-          description: |
-            输出图像的压缩质量（0–100），仅在 `output_format` 为 `jpeg` 或 `webp` 时生效。
-        background:
-          type: string
-          description: |
-            生成图像的背景设置。默认为 `auto`，可选 `opaque`（不透明）或 `auto`。
-            `gpt-image-2` 不支持 `transparent`（透明背景），传入该值会返回 400 错误。
-          enum:
-            - opaque
-            - auto
-        user:
-          type: string
-          description: 代表终端用户的唯一标识符，可用于监控和滥用检测。
-
-    ImageEditJsonRequest:
-      type: object
-      required:
-        - model
-        - prompt
-        - image
-      description: |
-        图像编辑请求体（JSON 格式）。图片以 base64 data URL（如 `data:image/jpeg;base64,...`）
-        或图片 URL 传入。
-      properties:
-        model:
-          type: string
-          description: |
-            使用的图像模型，传入 `gpt-image-2`。
-            快照版本（如 `gpt-image-2-2026-04-21`）暂不可用。
-          examples:
-            - gpt-image-2
-        prompt:
-          type: string
-          description: 所需图像编辑的文本描述，最大长度为 1000 个字符。
-          examples:
-            - 把主图中的笔头替换成参考图中的圆头软质刷头，其余不变
-        image:
-          type: string
-          description: |
-            主图像，支持 base64 data URL（如 `data:image/jpeg;base64,...`）或图片 URL。
-        images:
-          type: array
-          description: |
-            额外参考图像列表（1–16 张），支持 base64 data URL 或图片 URL。
-            配合主图 `image` 实现多图参考编辑。
-          items:
-            type: string
-        n:
-          type: integer
-          minimum: 1
-          default: 1
-          description: |
-            本站暂不支持 `n` 参数，默认 `n=1`，每次请求输出 1 张图片。
-            如需多张图片，请循环调用接口。
-        size:
-          type: string
-          description: |
-            输出图像的尺寸。参数规则与生成接口一致，默认为 `auto`。
-            建议显式传入以获得可控的输出尺寸。
-          examples:
-            - 1024x1024
-            - 1536x1024
-        response_format:
-          type: string
-          default: b64_json
-          description: |
-            返回图像的格式。默认为 `b64_json`，返回 Base64 编码的图像数据；
-            设为 `url` 时返回图像的临时访问 URL。
-          enum:
-            - b64_json
-            - url
-        output_format:
-          type: string
-          description: |
-            输出图像的格式。默认为 `png`，可选 `png`、`jpeg`、`webp`。
-          enum:
-            - png
-            - jpeg
-            - webp
-        output_compression:
-          type: integer
-          minimum: 0
-          maximum: 100
-          description: |
-            输出图像的压缩质量（0–100），仅在 `output_format` 为 `jpeg` 或 `webp` 时生效。
-        background:
-          type: string
-          description: |
-            生成图像的背景设置。默认为 `auto`，可选 `opaque`（不透明）或 `auto`。
-            `gpt-image-2` 不支持 `transparent`（透明背景），传入该值会返回 400 错误。
-          enum:
-            - opaque
-            - auto
-        quality:
-          type: string
-          description: |
-            本站暂不支持 `quality` 分档，统一使用 `auto` 级别输出。
-            参数会被接受但各级别间无实际差异。
-          enum:
-            - low
-            - medium
-            - high
-            - auto
-        mask:
-          type: string
-          description: |
-            遮罩图像，base64 data URL 格式。
-            本站当前不支持遮罩编辑，参数会被接受但不生效，编辑始终作用于整图。
-        input_image_mask:
-          type: string
-          description: |
-            `gpt-image-2` 专用遮罩字段，base64 data URL 格式。
-            本站当前不支持遮罩编辑，参数会被接受但不生效，编辑始终作用于整图。
-        input_fidelity:
-          type: string
-          description: |
-            输入保真度设置。对于 `gpt-image-2`，强制高保真，
-            API 会自动忽略此参数的手动设置。
-        user:
-          type: string
-          description: 代表终端用户的唯一标识符，可用于监控和滥用检测。
-
-    NanoBananaRequest:
-      type: object
-      required:
-        - contents
-        - generationConfig
-      description: NanoBanana 原生格式图像生成/编辑请求体。
-      properties:
-        contents:
-          type: array
-          description: |
-            对话内容列表。通常传入一条 `user` 消息；
-            在该消息的 `parts` 中可同时放入文本提示和多张参考图片。
-          items:
-            $ref: "#/components/schemas/NanoBananaContent"
-        generationConfig:
-          $ref: "#/components/schemas/NanoBananaGenerationConfig"
-
-    NanoBananaContent:
-      type: object
-      required:
-        - role
-        - parts
-      description: 单条消息对象。
-      properties:
-        role:
-          type: string
-          description: 消息角色，通常固定为 `user`，表示用户输入的图像生成或编辑请求。
-          examples:
-            - user
-        parts:
-          type: array
-          description: |
-            消息内容片段列表，支持混合传入文本与图片。
-            一般第一个 part 为文本提示（`text`），
-            后续可追加一个或多个 `inline_data` 作为参考图，实现多图参考输入。
-          items:
-            $ref: "#/components/schemas/NanoBananaPart"
-
-    NanoBananaPart:
-      type: object
-      description: |
-        消息片段对象。每个片段二选一：
-        传 `text` 表示文本提示，传 `inline_data` 表示图片内容。
-        若需多图参考，可在 `parts` 中连续传入多个 `inline_data` 对象。
-      properties:
-        text:
-          type: string
-          description: |
-            文本提示词，用于描述生成目标、风格、构图、主体保留要求等。
-          examples:
-            - 结合这两张参考图，生成一张统一风格的产品宣传图，保留主体轮廓，整体更高级、简洁、明亮
-        inline_data:
-          $ref: "#/components/schemas/NanoBananaInlineData"
-
-    NanoBananaInlineData:
-      type: object
-      required:
-        - mimeType
-        - data
-      description: |
-        内联图片数据，用于传入参考图或输入图像。
-        支持在 `parts` 中提供多张图片（多图参考输入）；
-        模型会结合所有图片与文本提示进行综合生成。
       properties:
         mimeType:
           type: string
-          description: 图片 MIME 类型，如 `image/jpeg`、`image/png`、`image/webp`，需与实际格式一致。
-          examples:
-            - image/jpeg
+          example: image/png
+          description: 原始文件的 MIME 类型。
         data:
           type: string
-          description: |
-            图片的 Base64 编码数据，不包含 `data:image/...;base64,` 前缀。
-            可传入一张或多张图片；多图场景下，每张图对应一个独立的 `inline_data.data`。
-          examples:
-            - "<base64_encoded_image_data>"
-
-    NanoBananaGenerationConfig:
-      type: object
+          format: byte
+          description: '仅 Base64 内容，不带 data: 前缀。'
       required:
-        - responseModalities
-        - imageConfig
-      description: 生成参数配置，用于控制返回模态、图片规格等。
+      - mimeType
+      - data
+    GeminiContent:
+      type: object
       properties:
-        thinkingConfig:
-          type: object
-          description: 思考过程返回配置，图像生成场景通常可选。
-          properties:
-            includeThoughts:
-              type: boolean
-              description: 是否返回模型思考内容。`true` 表示返回；图像生成通常传 `false` 或不传。
-              examples:
-                - false
-        responseModalities:
+        role:
+          type: string
+          enum:
+          - user
+          - model
+        parts:
           type: array
-          description: |
-            响应模态列表，指定接口返回的数据类型。
-            图像生成常用值：`TEXT`（文字说明）和 `IMAGE`（生成图片）。
           items:
-            type: string
-            enum:
-              - TEXT
-              - IMAGE
-          examples:
-            - - TEXT
-              - IMAGE
-        imageConfig:
-          $ref: "#/components/schemas/NanoBananaImageConfig"
-
-    NanoBananaImageConfig:
-      type: object
+            type: object
+            properties:
+              text:
+                type: string
+                description: 文字提示或回答片段。
+              inlineData:
+                $ref: '#/components/schemas/InlineData'
+          minItems: 1
       required:
-        - aspectRatio
-        - imageSize
-      description: 图片输出配置，用于设置生成图片的宽高比和分辨率等级。
-      properties:
-        aspectRatio:
-          type: string
-          description: |
-            输出图片宽高比。应根据投放场景选择合适比例。
-            可选值：`1:1`、`3:4`、`4:3`、`9:16`、`16:9`。
-          examples:
-            - "1:1"
-            - "16:9"
-        imageSize:
-          type: string
-          description: |
-            输出图片分辨率等级。数值越高清晰度越高，生成耗时也可能增加。
-            可选值：`1K`、`2K`、`4K`。
-          examples:
-            - 2K
-            - 4K
-
-    NanoBananaResponse:
+      - parts
+    GeminiResult:
       type: object
-      description: NanoBanana 原生格式响应体。
       properties:
         candidates:
           type: array
-          description: 模型生成的候选结果列表。
-          items:
-            type: object
-            properties:
-              content:
-                type: object
-                description: 候选结果的内容。
-                properties:
-                  role:
-                    type: string
-                    description: 消息角色（通常为 `model`）。
-                  parts:
-                    type: array
-                    description: 内容片段列表，包含文本和/或图像数据。
-                    items:
-                      type: object
-                      description: 单个内容片段，包含文本或图像 inline_data。
-              finishReason:
-                type: string
-                description: 生成结束原因。
-              safetyRatings:
-                type: array
-                description: 安全评级列表。
-                items:
-                  type: object
-        usageMetadata:
-          type: object
-          description: Token 用量统计。
-          properties:
-            promptTokenCount:
-              type: integer
-              description: 提示词消耗的 token 数。
-            candidatesTokenCount:
-              type: integer
-              description: 候选结果消耗的 token 数。
-            totalTokenCount:
-              type: integer
-              description: 总消耗 token 数。
-
-    NanoBananaChatRequest:
-      type: object
-      required:
-        - model
-        - messages
-      description: NanoBanana OpenAI 聊天格式图像生成请求体。
-      properties:
-        model:
-          type: string
-          description: |
-            NanoBanana 模型 ID。可选值：`nanobanana`、`nanobanana_pro`、`nanobanana_2`。
-            特价分组的 `nanobanana_2` 仅支持此格式，不支持 Gemini 原生格式。
-          examples:
-            - nanobanana_pro
-            - nanobanana_2
-        stream:
-          type: boolean
-          default: false
-          description: 是否流式返回。图像生成通常设为 `false`。
-        messages:
-          type: array
-          description: 对话消息列表，包含用户的图像生成提示。
-          items:
-            type: object
-            required:
-              - role
-              - content
-            properties:
-              role:
-                type: string
-                description: 消息角色。
-                enum:
-                  - user
-                  - system
-                  - assistant
-              content:
-                type: string
-                description: 消息内容，对于图像生成即为文本提示词。
-        extra_body:
-          type: object
-          description: |
-            扩展参数，通过 `google.image_config` 传入图像配置（宽高比和分辨率）。
-          properties:
-            google:
-              type: object
-              description: Google 扩展参数。
-              properties:
-                image_config:
-                  type: object
-                  description: 图像生成配置。
-                  required:
-                    - aspect_ratio
-                    - image_size
-                  properties:
-                    aspect_ratio:
-                      type: string
-                      description: |
-                        输出图片宽高比。可选值：`1:1`、`3:4`、`4:3`、`9:16`、`16:9`。
-                      examples:
-                        - "16:9"
-                    image_size:
-                      type: string
-                      description: |
-                        输出图片分辨率等级。可选值：`1K`、`2K`、`4K`。
-                      examples:
-                        - 2K
-
-    NanoBananaChatResponse:
-      type: object
-      description: NanoBanana OpenAI 聊天格式响应体。图像以 Markdown 内嵌于消息内容中。
-      properties:
-        id:
-          type: string
-          description: 本次请求的唯一标识。
-          examples:
-            - chatcmpl-20251211160744809365000fdOhL0KY
-        model:
-          type: string
-          description: 实际处理请求的模型 ID。
-          examples:
-            - nanobanana_pro
-        object:
-          type: string
-          description: 对象类型。
-          examples:
-            - chat.completion
-        created:
-          type: integer
-          description: 创建时间的 Unix 时间戳（秒）。
-          examples:
-            - 1765440499
-        choices:
-          type: array
-          description: 生成结果列表。
           items:
             type: object
             properties:
               index:
                 type: integer
-                description: 结果序号。
+              content:
+                $ref: '#/components/schemas/GeminiContent'
+              finishReason:
+                type: string
+              safetyRatings:
+                type: array
+                items:
+                  type: object
+                  properties: {}
+        usageMetadata:
+          type: object
+          properties:
+            promptTokenCount:
+              type: integer
+            candidatesTokenCount:
+              type: integer
+            thoughtsTokenCount:
+              type: integer
+            cachedContentTokenCount:
+              type: integer
+            totalTokenCount:
+              type: integer
+        modelVersion:
+          type: string
+        responseId:
+          type: string
+        promptFeedback:
+          type: object
+          properties: {}
+    ChatPart:
+      oneOf:
+      - type: object
+        properties:
+          type:
+            type: string
+            enum:
+            - text
+          text:
+            type: string
+        required:
+        - type
+        - text
+      - type: object
+        properties:
+          type:
+            type: string
+            enum:
+            - image_url
+          image_url:
+            type: object
+            properties:
+              url:
+                type: string
+                description: 完整图片 URL 或含 MIME 和 Base64 的 data URI。
+              detail:
+                type: string
+                enum:
+                - auto
+                - low
+                - high
+                description: 可选提示，部分模型忽略。
+            required:
+            - url
+        required:
+        - type
+        - image_url
+    Message:
+      type: object
+      properties:
+        role:
+          type: string
+          enum:
+          - user
+          - assistant
+        content:
+          anyOf:
+          - type: string
+          - type: array
+            items:
+              $ref: '#/components/schemas/ChatPart'
+          - type: 'null'
+          description: 文本或内容块数组。
+      required:
+      - role
+    ChatResult:
+      type: object
+      properties:
+        id:
+          type: string
+        object:
+          type: string
+        created:
+          type: integer
+        model:
+          type: string
+        choices:
+          type: array
+          items:
+            type: object
+            properties:
+              index:
+                type: integer
               message:
-                type: object
-                description: 生成的消息，`content` 字段包含 Markdown 格式的内嵌图像。
-                properties:
-                  role:
-                    type: string
-                    examples:
-                      - assistant
-                  content:
-                    type: string
-                    description: |
-                      消息内容。图像以 Markdown 格式内嵌：
-                      `![image](data:image/jpeg;base64,<base64数据>)`。
-                    examples:
-                      - "![image](data:image/jpeg;base64,/9j/4AAQ...)"
+                $ref: '#/components/schemas/Message'
               finish_reason:
                 type: string
-                description: 生成结束原因。
-                examples:
-                  - stop
+                description: 检查 stop、length 和 tool_calls 等结束原因。
         usage:
-          type: object
-          description: Token 用量统计。
-          properties:
-            prompt_tokens:
-              type: integer
-              description: 提示词消耗的 token 数。
-            completion_tokens:
-              type: integer
-              description: 补全消耗的 token 数（含图像生成 token）。
-            total_tokens:
-              type: integer
-              description: 总消耗 token 数。
-
-    ErrorResponse:
+          $ref: '#/components/schemas/Usage'
+    ImageResult:
       type: object
-      description: 标准错误响应。
       properties:
-        error:
+        created:
+          type: integer
+        data:
+          type: array
+          items:
+            type: object
+            properties:
+              b64_json:
+                type: string
+                description: 原始 Base64，解码为字节。
+              url:
+                type: string
+                description: 临时链接，请勿附带令牌。
+              revised_prompt:
+                type: string
+        size:
+          type: string
+        quality:
+          type: string
+        output_format:
+          type: string
+        usage:
+          $ref: '#/components/schemas/Usage'
+    GenerateInput:
+      type: object
+      properties:
+        model:
+          type: string
+          enum:
+          - gpt-image-2.5
+          - gpt-image-2.6
+          - gpt-image-2
+          description: 按令牌分组选择，区分大小写。
+        prompt:
+          type: string
+          minLength: 1
+          description: 描述主体、构图、光线和需要保留的细节。
+        n:
+          type: integer
+          minimum: 1
+          default: 1
+          description: 验证示例为单张。处理全部返回项。
+        size:
+          type: string
+          enum:
+          - 1024x1024
+          - 1536x1024
+          - 1024x1536
+          - auto
+          description: 已验证方图和横图。竖图和自动尺寸请先小样测试。
+        quality:
+          type: string
+          enum:
+          - auto
+          - low
+          - medium
+          - high
+          description: 样例使用 medium。此字段不能保证固定文件大小。
+        background:
+          type: string
+          enum:
+          - auto
+          - opaque
+          - transparent
+          description: 示例使用 opaque。透明背景需要支持透明度的实际输出。
+        output_format:
+          type: string
+          enum:
+          - png
+          - jpeg
+          - webp
+          description: 即使请求 jpeg 也可能收到 PNG，请识别文件头。
+        output_compression:
+          type: integer
+          minimum: 0
+          maximum: 100
+          description: 压缩质量提示，仅适用于有损格式。
+        response_format:
+          type: string
+          enum:
+          - b64_json
+          - url
+          description: 默认读取 b64_json，返回 url 时立即下载。
+        user:
+          type: string
+          description: 可选匿名标识。
+        moderation:
+          type: string
+          description: 兼容字段，不保证生效。请核对返回的文件。
+        style:
+          type: string
+          description: 兼容字段，不保证生效。请核对返回的文件。
+        stream:
+          type: boolean
+          default: false
+          description: 指南按非流式返回读取。
+        partial_images:
+          type: integer
+          minimum: 0
+          description: 兼容字段，不保证生效。请核对返回的文件。
+      required:
+      - model
+      - prompt
+    EditInput:
+      type: object
+      properties:
+        model:
+          type: string
+          enum:
+          - gpt-image-2.5
+          - gpt-image-2.6
+          - gpt-image-2
+          description: 按令牌分组选择，区分大小写。
+        prompt:
+          type: string
+          minLength: 1
+          description: 描述主体、构图、光线和需要保留的细节。
+        n:
+          type: integer
+          minimum: 1
+          default: 1
+          description: 验证示例为单张。处理全部返回项。
+        size:
+          type: string
+          enum:
+          - 1024x1024
+          - 1536x1024
+          - 1024x1536
+          - auto
+          description: 已验证方图和横图。竖图和自动尺寸请先小样测试。
+        quality:
+          type: string
+          enum:
+          - auto
+          - low
+          - medium
+          - high
+          description: 样例使用 medium。此字段不能保证固定文件大小。
+        background:
+          type: string
+          enum:
+          - auto
+          - opaque
+          - transparent
+          description: 示例使用 opaque。透明背景需要支持透明度的实际输出。
+        output_format:
+          type: string
+          enum:
+          - png
+          - jpeg
+          - webp
+          description: 即使请求 jpeg 也可能收到 PNG，请识别文件头。
+        output_compression:
+          type: integer
+          minimum: 0
+          maximum: 100
+          description: 压缩质量提示，仅适用于有损格式。
+        response_format:
+          type: string
+          enum:
+          - b64_json
+          - url
+          description: 默认读取 b64_json，返回 url 时立即下载。
+        user:
+          type: string
+          description: 可选匿名标识。
+        image:
+          type: string
+          format: binary
+          description: 已验证单张 PNG 文件。
+        mask:
+          type: string
+          format: binary
+          description: 可选遮罩，和原图同宽高。需自行确认局部编辑效果。
+        input_fidelity:
+          type: string
+          description: 兼容字段，不保证生效。请核对返回的文件。
+      required:
+      - model
+      - prompt
+      - image
+    ImageConfig:
+      type: object
+      properties:
+        aspectRatio:
+          type: string
+          example: '1:1'
+          description: 示例使用 1:1。需要横构图可试 16:9，实际尺寸请检查成品。
+        imageSize:
+          type: string
+          example: 1K
+          description: 尺寸档依模型而异。原版建议省略，其他版本先用 1K。
+    NanoInput:
+      type: object
+      properties:
+        contents:
+          type: array
+          items:
+            $ref: '#/components/schemas/GeminiContent'
+          minItems: 1
+          description: 文生图只传 text。编辑时在同一个 parts 数组加 inlineData。
+        generationConfig:
           type: object
           properties:
-            message:
-              type: string
-              description: 错误信息。
-              examples:
-                - 无效的尺寸。支持的尺寸为 1024x1024、1536x1024、1024x1536。
-            type:
-              type: string
-              description: 错误类型。
-              examples:
-                - invalid_request_error
-            param:
-              type: [string, "null"]
-              description: 相关参数。
-              examples:
-                - size
-            code:
-              type: [string, "null"]
-              description: 错误代码。
-              examples:
-                - invalid_size
+            responseModalities:
+              type: array
+              items:
+                type: string
+                enum:
+                - TEXT
+                - IMAGE
+              description: 建议同时启用 TEXT 和 IMAGE。
+            imageConfig:
+              $ref: '#/components/schemas/ImageConfig'
+            temperature:
+              type: number
+              description: 兼容字段，不保证生效。请核对返回的文件。
+            seed:
+              type: integer
+              description: 兼容字段，不保证生效。请核对返回的文件。
+      required:
+      - contents

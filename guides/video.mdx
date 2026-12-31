@@ -1,0 +1,194 @@
+---
+title: "Generate, poll and download video"
+description: "Compare duration, resolution and references for 12 video models. Download an MP4 with a single script."
+---
+
+## Choose by shot requirements
+
+| Group and model | Duration | Frame |
+| --- | --- | --- |
+| `seedance-video` · `seedance-2.0-mini`, `seedance-2.0-fast` | 4 to 15 s, default 5 | 480p, 720p |
+| `seedance-video` · `seedance-2.0` | 4 to 15 s, default 5 | 480p, 720p, 1080p, 4k |
+| `seedance-video` · `seedance-2.5` | 4 to 30 s, default 5 | 480p, 720p, 1080p |
+| `happywan-video` · `happywan` | 2 to 45 whole seconds, required | 480P, 720P, 1080P |
+| `minimax-video` · `MiniMax-H3` | 4 to 15 whole seconds, required | Fixed 768P |
+| `google-video` · `omni_1_1_flash`, `omni_1_2_flash`, `omni_1_2_flash-fl` | Use 4 to 15 whole seconds for compatibility. A 6 s request was tested. | 720p landscape or portrait |
+| `google-video` · `omni_1_2_flash-1K`, `omni_1_2_flash-fl-1K` | Tested with an 8 s request | 1080p landscape only |
+| `muse-video` · `muse-video` | 1 to 10 whole seconds or 20, 30, 40, 50, 60 s. Default 10. | 16:9, 9:16, 1:1, 4:3, 3:4 |
+
+<Warning>
+Muse downloads through content can return 502 after completion. Query `GET /v1/video/generations/{task_id}` with the same ID and download `data.result_url` once `data.status=SUCCESS`. The script below uses this verified path.
+</Warning>
+
+## Submit once and save the ID
+
+[Set a key](/quickstart/auth) for the selected group and install requests. This script defaults to Seedance 2.5. Switch the key with the model. To resume, set `INB_TASK_ID` to the saved ID and keep the same model. Unset it before a new job.
+
+```python
+import base64, os, time, requests
+from pathlib import Path
+from urllib.parse import quote
+
+model = "seedance-2.5"
+root = "https://api.getinfinityblue.com"
+headers = {"Authorization": "Bearer " + os.environ["INB_API_KEY"]}
+prompt = "A paper boat drifts across a pond in bright daylight."
+if model.startswith("seedance-"):
+    post = query = "/seedance/api/v3/contents/generations/tasks"
+    body = {"model": model, "content": [{"type": "text", "text": prompt}],
+            "duration": 4, "resolution": "480p", "ratio": "16:9",
+            "generate_audio": False, "return_last_frame": True, "seed": 100}
+elif model == "happywan":
+    post = "/happywan/api/v1/services/aigc/video-generation/video-synthesis"
+    query = "/happywan/api/v1/tasks"
+    body = {"model": model, "input": {"prompt": prompt},
+            "parameters": {"duration": 3, "resolution": "480P", "ratio": "16:9",
+                           "audio": False, "return_last_frame": True, "seed": 100}}
+else:
+    post = query = "/v1/videos"
+    body = {"model": model, "prompt": prompt, "seconds": "4", "size": "1280x720"}
+    if model.startswith("omni_"):
+        body["seconds"] = "8" if model.endswith("1K") else "6"
+        if model.endswith("1K"):
+            body["size"] = "1920x1080"
+        if "-fl" in model and not os.getenv("INB_TASK_ID"):
+            image = base64.b64encode(Path("first.png").read_bytes()).decode()
+            body["input_reference"] = "data:image/png;base64," + image
+    if model == "muse-video":
+        body.pop("size")
+        body["aspect_ratio"] = "16:9"
+
+task = os.getenv("INB_TASK_ID")
+if not task:
+    r = requests.post(root + post, headers=headers, json=body, timeout=120)
+    r.raise_for_status()
+    created = r.json()
+    task = created["output"]["task_id"] if model == "happywan" else created["id"]
+    print("INB_TASK_ID=" + task, flush=True)
+
+path = root + query + "/" + quote(task, safe="")
+for attempt in range(90):
+    time.sleep(min(5 + attempt, 20))
+    r = requests.get(path, headers=headers, timeout=60)
+    if r.status_code in (429, 502, 503, 504):
+        continue
+    r.raise_for_status()
+    job = r.json()
+    result = job.get("output", job)
+    state = result.get("task_status") or result["status"]
+    print(state)
+    if state in ("failed", "FAILED", "expired", "cancelled"):
+        raise RuntimeError(result.get("error") or result.get("message") or state)
+    if state in ("succeeded", "SUCCEEDED", "completed"):
+        content = result.get("content", result)
+        if model == "muse-video":
+            lookup = root + "/v1/video/generations/" + quote(task, safe="")
+            resp = requests.get(lookup, headers=headers, timeout=60)
+            resp.raise_for_status()
+            item = resp.json()["data"]
+            if item.get("status") != "SUCCESS" or not item.get("result_url"):
+                continue
+            url, auth = item["result_url"], {}
+        elif query == "/v1/videos":
+            url, auth = path + "/content", headers
+        else:
+            url, auth = content["video_url"], {}
+        with requests.get(url, headers=auth, timeout=180, stream=True) as video:
+            video.raise_for_status()
+            with open("output.part", "wb") as f:
+                for block in video.iter_content(1024 * 256):
+                    f.write(block)
+        with open("output.part", "rb") as f:
+            if b"ftyp" not in f.read(32):
+                raise ValueError("Expected MP4")
+        Path("output.part").replace("output.mp4")
+        print("Saved output.mp4", job.get("usage", {}))
+        break
+else:
+    raise TimeoutError("Resume with the saved task ID")
+```
+
+| Family | Save | Success | Download |
+| --- | --- | --- | --- |
+| Seedance | `id` | `status=succeeded` | `content.video_url` |
+| HappyWan | `output.task_id` | `output.task_status=SUCCEEDED` | `output.video_url` |
+| Muse | `id` | `data.status=SUCCESS` | `data.result_url` |
+| Omni · H3 | `id` | `status=completed` | `GET /v1/videos/{task_id}/content` |
+
+The first three return temporary URLs. Download them without credentials. The last requires your original INB key at the content endpoint. For a final frame, read `content.last_frame_url` or `output.last_frame_url` respectively.
+
+## References for Seedance and HappyWan
+
+Insert one of these snippets before submission. Use a local `first.png`. Choose frames or references. Supply at most one first and one last frame. Use public HTTP(S) domain URLs up to 8192 characters with no login. Images can also use a data URI with MIME type.
+
+```python
+first = "data:image/png;base64," + base64.b64encode(Path("first.png").read_bytes()).decode()
+if model.startswith("seedance-"):
+    body["ratio"] = "adaptive"
+    body["content"].append({"type":"image_url","role":"first_frame","image_url":{"url":first}})
+elif model == "happywan":
+    body["input"]["media"] = [{"type":"first_frame","url":first}]
+```
+
+| Option | Seedance | HappyWan |
+| --- | --- | --- |
+| Prompt | Exactly one text item in `content`. No inline command flags. | `input.prompt` accepts 1 to 25,000 characters |
+| Media | Use image_url, video_url or audio_url as `type`. Nest url under the same key. | Each `input.media[]` item has type and url |
+| Role | Set `role` to first_frame, last_frame, reference_image, reference_video or reference_audio. Images default to first frame. A last frame needs a first frame. | Use the same role names as `type` |
+| Image, video and audio reference limits | 2.0 family allows 9, 3, 3 with 12 total. 2.5 allows 30, 10, 10 with 50 total | 50, 10, 10 with 70 total |
+| Frame | `ratio` defaults to adaptive, or 16:9 for text only. Use adaptive for 2.5 frames | `parameters.ratio` defaults to adaptive |
+| Sound and final frame | `generate_audio` defaults to true. `return_last_frame` defaults to false | `parameters.audio` defaults to true. `parameters.return_last_frame` defaults to false |
+| Seed | `seed` accepts -1 or 0 to 2147483647 | `parameters.seed` accepts 0 to 2147483647 |
+
+Both support `16:9`, `9:16`, `21:9`, `1:1`, `4:3` and `3:4`. Seedance defaults to 720p. Pair audio with an image or video reference on 2.0. Only false is allowed for `watermark` and `draft`, and only default for `service_tier`. HappyWan defaults to 1080P. Set `watermark` in `parameters`. Only `dynamic_range=sdr`, `reference_task_type=auto` and `output_format=mp4` are accepted.
+
+## Omni, Muse and H3
+
+All three use `POST /v1/videos`. Pass `model`, `prompt` and `seconds`. If using the `duration` alias, avoid conflicting values.
+
+- **Omni** uses `size` for orientation. Give a non-square size or auto. The ID determines resolution. Use `aspect_ratio` for 16:9 or 9:16, or `orientation` for landscape or portrait. Standard models take a single `input_reference` or array. A `-fl` model requires the first frame and accepts a second as the last frame. Alternatively use `first_frame` and `last_frame`. Do not mix both styles. One video per request. No extension.
+- **Muse** takes `aspect_ratio` or `size`. Use `first_frame` or `image` for the first frame and `last_frame` or `last_frame_url` for the last. A single `input_reference` sets a first frame. An array supplies references. Choose one of this array, `images` or `reference_images`. Up to nine images including frames.
+- **MiniMax-H3** takes JSON, a prompt of 1 to 7,000 characters and public HTTPS media URLs. Specify `size` or `metadata.h3.ratio`. For `adaptive` supply visual input and omit size. A single `input_reference` defaults to first frame. Set `metadata.h3.input_reference_role` to last_frame or reference_image to change that role. Use `images` for multiple references.
+
+For H3, `metadata.h3.media` uses Seedance-style media items with an explicit role. Supply up to 9 images, 3 videos and 3 audio clips, 12 total. Separate frames and references. Omit `mode` for automatic selection or match `text_to_video`, `image_to_video` or `reference_to_video` to the inputs. `metadata.h3.callback_url` is an optional HTTPS callback. `context_ir_enabled` defaults to false.
+
+```json
+{
+  "model": "MiniMax-H3",
+  "prompt": "A paper boat crosses a quiet lake.",
+  "seconds": "4",
+  "metadata": {"h3": {"resolution":"768P","ratio":"9:16","context_ir_enabled":false}}
+}
+```
+
+| H3 | 21:9 | 16:9 | 4:3 | 1:1 | 3:4 | 9:16 |
+| --- | --- | --- | --- | --- | --- | --- |
+| `size` | 1536x672 | 1344x768 | 1024x768 | 768x768 | 768x1024 | 768x1344 |
+
+`1280x720` and `1792x1024` select 16:9. `720x1280` and `1024x1792` select 9:16. These aliases choose the framing. Delivery still uses the 768P canvases above.
+
+## Combine image and video references
+
+Insert this snippet before submission. Set `IMAGE_URL` and `VIDEO_URL` to directly readable files. A reference video increases billable usage. If H3 reports a media duration error, check each reference and try short clips of 2 to 15 seconds.
+
+```python
+image_url, video_url = os.environ["IMAGE_URL"], os.environ["VIDEO_URL"]
+refs = [
+    {"type":"image_url", "role":"reference_image", "image_url":{"url":image_url}},
+    {"type":"video_url", "role":"reference_video", "video_url":{"url":video_url}}
+]
+if model.startswith("seedance-"):
+    body["content"] = [{"type":"text","text":prompt}, *refs]
+elif model == "happywan":
+    body["input"]["media"] = [
+        {"type":"reference_image","url":image_url},
+        {"type":"reference_video","url":video_url}
+    ]
+elif model == "MiniMax-H3":
+    body["metadata"] = {"h3":{"media":refs, "resolution":"768P", "ratio":"16:9"}}
+    body.pop("size", None)
+```
+
+## Estimate usage
+
+When video references are included, Seedance `usage.input_seconds` takes the larger of the input duration and two thirds of the output rounded up. A 9 s output with a 3 s reference counts 6 s of input and 15 s total. HappyWan `usage.duration` sums video input and output. H3 can also count reference video, images beyond five and optional prompt optimization. Omni uses delivered duration and Muse uses the requested tier. Check the [catalog](https://api.getinfinityblue.com/pricing) for each model’s rate and unit.

@@ -1,0 +1,134 @@
+---
+title: "对话、推理与工具调用"
+description: "从一个最小请求开始，选择接口、调整推理、约束输出并完成工具调用。"
+---
+
+## 先按客户端选接口
+
+在[选型表](/zh/guides/model-selection)选模型并创建相应分组的令牌。四种格式的参数名不同，切换时需要同时更新请求和解析逻辑。
+
+| 接口 | 必要输入 | 读取结果 |
+| --- | --- | --- |
+| `POST /v1/chat/completions` | `model`、`messages` | `choices[0].message.content` |
+| `POST /v1/responses` | `model`、`input` | 遍历 `output` 中的 `message`，取 `content` 中的 `output_text` |
+| `POST /v1/messages` | `model`、`messages`、`max_tokens`，加请求头 `anthropic-version: 2023-06-01` | `content` 中的 `text` 块 |
+| `POST /v1beta/models/{model}:generateContent` | 路径内填写 ID，请求体传 `contents` | `candidates[].content.parts[].text` |
+
+<CodeGroup>
+```bash Responses
+curl -fsS https://api.getinfinityblue.com/v1/responses \
+  -H "Authorization: Bearer $INB_API_KEY" -H 'Content-Type: application/json' \
+  -d '{"model":"MiniMax-M4","instructions":"Be concise.","input":"Name two test cases for an empty cart.","max_output_tokens":512}' |
+  jq -r '.output[] | select(.type=="message") | .content[] | select(.type=="output_text") | .text'
+```
+```bash Messages
+curl -fsS https://api.getinfinityblue.com/v1/messages \
+  -H "Authorization: Bearer $INB_API_KEY" -H 'Content-Type: application/json' \
+  -H 'anthropic-version: 2023-06-01' \
+  -d '{"model":"deepseek-flash","max_tokens":512,"messages":[{"role":"user","content":"Name two weekdays."}]}' |
+  jq -r '.content[] | select(.type=="text") | .text'
+```
+</CodeGroup>
+
+## 如何调整参数
+
+- `messages` 按时间排列。保留与任务有关的历史，服务端保存自己的会话状态。Responses 可用 `instructions` 写指令，Messages 使用顶层 `system`，Gemini 使用 `systemInstruction.parts`。
+- `max_tokens`、`max_output_tokens` 或 `generationConfig.maxOutputTokens` 限制输出。推理会占用预算，正文提前截断时先检查结束原因。GPT 客户端若使用 `max_completion_tokens`，请移除 `max_tokens`。
+- `temperature` 调整随机性，`top_p` 缩小候选范围。先省略这两个参数，再单独调节。四个 Kimi 型号传 `top_p=0.9` 都会报错，省略或设为 `0.95`。
+
+| 系列 | 建议设置与计费边界 |
+| --- | --- |
+| Kimi K3、K3.1 Pro 和高速版 | `reasoning_effort` 推荐 `low`、`high`、`max`，K3.1 Pro 默认 `max`。Kimi 上下文为 1,048,576 Token。 |
+| Kimi K3.2 Flash | 日常抽取从 `low` 开始。复杂任务可用 `medium`、`high`、`xhigh`、`max`。 |
+| MiniMax M4、M3.1 Flash | 可选 `low`、`medium`、`high`、`xhigh`、`max`。MiniMax M 系列上下文为 1,000,000 Token。 |
+| MiniMax M3 | 省略推理档位。总输入含缓存，超过 512,000 Token 整次按长上下文计价。`service_tier=priority` 另计优先服务。 |
+| DeepSeek | 简短任务可传 `"thinking":{"type":"disabled"}`。需要推理时移除开关，尝试 `reasoning_effort=high` 或 `max`。北京时间周一至周五 09:00 至 12:00 和 14:00 至 18:00 为峰时。 |
+| GLM | 两个型号都接受 `thinking.type=disabled`。需要识图选 `glm-5.3-flash`。 |
+| GPT | 先保留默认采样与推理设置。输入超过 272,000 Token 进入长上下文计费档。 |
+| Gemini | 原生请求用 `generationConfig`。推理可尝试 `thinkingConfig.thinkingLevel`，不要同时指定 `thinkingBudget`。`gemini-3.1-pro-preview` 超过 200,000 输入 Token 进入长上下文计费档。 |
+
+计费分界和模型能接收的最长输入是两个不同的数值。接口接受某档位也不能证明推理量有变化。建议用自己的任务比较响应时间、正确率和用量。
+
+## 缓存与 JSON 输出
+
+Kimi 默认隐式缓存 5 分钟。需要跨更长间隔复用时将 `prompt_cache_options` 放在请求顶层，保持长前缀一致，变化的提问放在末尾。延长到 1 小时会改变写入费用，命中以用量为准。
+
+```json
+{
+  "model": "kimi-k3.2-flash",
+  "messages": [{"role":"user","content":"Return a JSON object with key city from this address: 10 Main Street, London."}],
+  "prompt_cache_options": {"mode":"implicit","ttl":"1h"},
+  "reasoning_effort": "low",
+  "response_format": {"type":"json_object"},
+  "max_tokens": 512
+}
+```
+
+将 `message.content` 再解析一次 JSON，校验字段类型和必填项。需要严格的结构时先拿少量样本验证。部分模型仍可能附加说明文字。
+
+## 让应用执行一次工具调用
+
+使用 `minimax-chat` 和 Python requests。工具返回后保留完整的 assistant 消息，并为每个调用回传同一个 `tool_call_id`。示例只查询本地样例库存。
+
+```python
+import json, os, requests
+
+messages = [{"role":"user","content":"Use stock to check item A12."}]
+tools = [{"type":"function","function":{
+    "name":"stock","description":"Read local stock",
+    "parameters":{"type":"object","properties":{"sku":{"type":"string"}},"required":["sku"]}
+}}]
+def chat():
+    r = requests.post("https://api.getinfinityblue.com/v1/chat/completions",
+        headers={"Authorization":"Bearer " + os.environ["INB_API_KEY"]},
+        json={"model":"MiniMax-M4","messages":messages,"tools":tools}, timeout=120)
+    r.raise_for_status()
+    return r.json()["choices"][0]["message"]
+
+for turn in range(3):
+    msg = chat()
+    if not msg.get("tool_calls"):
+        print(msg.get("content"))
+        break
+    messages.append(msg)
+    for call in msg["tool_calls"]:
+        fn = call["function"]
+        args = json.loads(fn["arguments"])
+        if fn["name"] != "stock" or not isinstance(args.get("sku"), str):
+            raise ValueError("Unexpected tool or arguments")
+        result = {"stock":{"A12":7}.get(args["sku"])}
+        messages.append({"role":"tool","tool_call_id":call["id"],
+                         "content":json.dumps(result)})
+else:
+    raise RuntimeError("Tool call limit reached")
+```
+
+模型负责提出调用，应用负责检查参数、权限和执行结果。对写入、付款等有副作用的操作，先确认再执行，重试时避免重复提交。
+
+## 这些参数组合能否直接用
+
+下面记录小样的请求组合和可观察到的结果。修改多个字段后出现 400 时，先回到最小请求。参数被接受也可能沿用默认行为。
+
+| 请求 | 结果与建议 |
+| --- | --- |
+| GPT Chat | 除 `gpt-5.6-terra` 外，11 个型号都能单独使用 `max_completion_tokens=256` 返回短答案。`temperature=0.6` 搭配 `top_p=0.9` 也能返回正文。 |
+| DeepSeek 和 GLM Chat | 5 个型号传 `thinking.type=disabled` 后均返回正文，小样中没有 `reasoning_content` 字段。 |
+| Kimi Chat | 4 个型号都接受 `top_p=0.95` 配合 `temperature=0.6` 或 `1`，以及单独使用 `prompt_cache_options.ttl=1h` 的隐式缓存请求。 |
+| MiniMax Chat | 3 个型号均接受 `temperature=0.6` 与 `top_p=0.9`。M3 传 `response_format.type=json_object` 仍可能混入额外文字。 |
+| Gemini 原生 | 10 个型号均接受 `generationConfig.thinkingConfig.thinkingLevel=LOW` 并返回答案。结构化输出先跳过 `thought=true` 的片段，再解析其余文本。 |
+| Responses 流式 | 选型表中可用的 23 个 Responses 型号均收到 `response.completed`。结束事件与 Chat 不同。 |
+
+### Gemini 原生结构化输出
+
+使用 `gemini-chat-sale`，将以下请求体提交至 `POST /v1beta/models/gemini-3.5-flash-lite:generateContent`。如果先收到思考片段，保留普通文本再拼接。校验最终对象中 `result` 是字符串。
+
+```json
+{
+  "contents": [{"parts": [{"text": "Return OK in result."}]}],
+  "generationConfig": {
+    "maxOutputTokens": 1024,
+    "responseMimeType": "application/json",
+    "responseSchema": {"type": "OBJECT", "properties": {"result": {"type": "STRING"}}, "required": ["result"]}
+  }
+}
+```

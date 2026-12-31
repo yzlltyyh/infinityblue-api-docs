@@ -1,0 +1,93 @@
+---
+title: "Generate, edit and save images"
+description: "Generate your first image with GPT Image or Nano Banana, edit it and save the correct file type."
+---
+
+## Choose a workflow
+
+| Group | Generate | Edit | Result |
+| --- | --- | --- | --- |
+| `gpt-image` | `POST /v1/images/generations` | `POST /v1/images/edits` | `data[].b64_json` or `url` |
+| `gemini-image-sale` | `POST /v1beta/models/{model}:generateContent` | Same path with `inlineData` | `candidates[].content.parts[].inlineData` |
+
+Both families also work in [Chat Completions](/guides/chat) with an image model ID in `model`. GPT Image typically returns a Markdown image link and Nano Banana embeds a data URI in text. Prefer the dedicated formats above for automated downloads.
+
+## Generate or edit with one Python script
+
+Install `requests` and `Pillow` and [set your key](/quickstart/auth). The default uses GPT Image. To switch, change the key group and set `MODEL` to `nanobanana_3`. For edits, set `SOURCE` to `Path("photo.png")` and specify what to preserve in the prompt.
+
+```python
+import base64, io, os, requests
+from pathlib import Path
+from PIL import Image
+
+MODEL = "gpt-image-2.6"
+SOURCE = None
+prompt = "A yellow ceramic cup on a blue table, soft daylight."
+root = "https://api.getinfinityblue.com"
+headers = {"Authorization": "Bearer " + os.environ["INB_API_KEY"]}
+
+def send(path, **kwargs):
+    r = requests.post(root + path, headers=headers, timeout=(15, 240), **kwargs)
+    r.raise_for_status()
+    return r.json()
+
+images = []
+if MODEL.startswith("gpt-image-"):
+    fields = {"model": MODEL, "prompt": prompt, "size": "1024x1024", "n": 1}
+    if SOURCE:
+        with SOURCE.open("rb") as f:
+            data = send("/v1/images/edits", data=fields,
+                        files={"image": ("photo.png", f, "image/png")})
+    else:
+        data = send("/v1/images/generations", json=fields)
+    for item in data.get("data", []):
+        if item.get("b64_json"):
+            images.append(base64.b64decode(item["b64_json"]))
+        elif item.get("url", "").startswith("https://"):
+            response = requests.get(item["url"], timeout=90)
+            response.raise_for_status()
+            images.append(response.content)
+else:
+    parts = [{"text": prompt}]
+    if SOURCE:
+        parts.insert(0, {"inlineData": {"mimeType": "image/png",
+            "data": base64.b64encode(SOURCE.read_bytes()).decode()}})
+    data = send("/v1beta/models/" + MODEL + ":generateContent", json={
+        "contents": [{"role": "user", "parts": parts}],
+        "generationConfig": {"responseModalities": ["TEXT", "IMAGE"],
+                             "imageConfig": {"aspectRatio": "1:1"}}})
+    for candidate in data.get("candidates", []):
+        for part in candidate.get("content", {}).get("parts", []):
+            inline = part.get("inlineData") or part.get("inline_data") or {}
+            if inline.get("data"):
+                images.append(base64.b64decode(inline["data"]))
+if not images:
+    raise RuntimeError("No image returned. Inspect finishReason and the text parts.")
+for i, raw in enumerate(images):
+    with Image.open(io.BytesIO(raw)) as image:
+        extension = {"JPEG":"jpg", "PNG":"png", "WEBP":"webp"}[image.format]
+        print(image.size, image.format)
+        image.verify()
+    Path(f"result-{i}.{extension}").write_bytes(raw)
+```
+
+## Set dimensions by model
+
+All three GPT Image IDs returned `1024x1024`, landscape `1536x1024` and portrait `1024x1536` samples. Single-PNG edits worked both as a file and as JSON with a full PNG data URI in `image`. Landscape samples with `quality=medium`, `output_format=jpeg`, `output_compression=85` and `background=opaque` still contained PNG bytes. Use the decoded format and convert locally if JPEG is required.
+
+For Nano Banana set `aspectRatio` and `imageSize` inside `generationConfig.imageConfig`. The `1K` label is a size tier. These `16:9`, `1K` samples illustrate actual output, which may vary.
+
+| Model | Format | Pixels |
+| --- | --- | --- |
+| `nanobanana_3` | JPEG | 1344 × 756 |
+| `nanobanana_2_1` | JPEG | 1376 × 768 |
+| `nanobanana_pro` | JPEG | 1376 × 768 |
+| `nanobanana_2` | JPEG | 1376 × 768 |
+| `nanobanana` | PNG | 1344 × 768 |
+
+Allow room for cropping when exact framing matters. For iterative edits, send the previous output as the next reference and repeat constraints. GPT Image charges per image and Nano Banana by usage. [Check rates](https://api.getinfinityblue.com/pricing).
+
+## Before using advanced options
+
+Change one option at a time. GPT Image returned images with `response_format=b64_json`, `size=1024x1536` and `quality=low`. Masking, transparency, partial previews and multiple images per request have not been verified across IDs. Test one image first. Start Nano Banana at its default size before changing the aspect ratio. For image editing, send the local file directly to the image endpoint.

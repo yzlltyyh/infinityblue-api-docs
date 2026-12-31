@@ -1,0 +1,94 @@
+---
+title: "生成、编辑和保存图片"
+description: "使用 GPT Image 和 Nano Banana 生成第一张图片，处理文件格式与参考图。"
+---
+
+## 选择工作流
+
+| 分组 | 文生图 | 参考图编辑 | 结果 |
+| --- | --- | --- | --- |
+| `gpt-image` | `POST /v1/images/generations` | `POST /v1/images/edits` | `data[].b64_json` 或 `url` |
+| `gemini-image-sale` | `POST /v1beta/models/{model}:generateContent` | 同一路径加 `inlineData` | `candidates[].content.parts[].inlineData` |
+
+两个系列也可以用 [Chat Completions](/zh/guides/chat)，将图片模型 ID 放入 `model`。此时 GPT Image 通常返回 Markdown 图片链接，Nano Banana 通常在文本中嵌入 data URI。批量保存时优先选择上表的专用格式。
+
+## 用一段 Python 完成生成或编辑
+
+安装 `requests` 和 `Pillow`，按[鉴权指南](/zh/quickstart/auth)设置令牌。默认运行 GPT Image。更换分组后将 `MODEL` 改为 `nanobanana_3` 即可切换。编辑时把 `SOURCE` 改成 `Path("photo.png")`，并在 prompt 中写清哪些元素要保留。
+
+```python
+import base64, io, os, requests
+from pathlib import Path
+from PIL import Image
+
+MODEL = "gpt-image-2.6"
+SOURCE = None
+prompt = "A yellow ceramic cup on a blue table, soft daylight."
+root = "https://api.getinfinityblue.com"
+headers = {"Authorization": "Bearer " + os.environ["INB_API_KEY"]}
+
+def send(path, **kwargs):
+    r = requests.post(root + path, headers=headers, timeout=(15, 240), **kwargs)
+    r.raise_for_status()
+    return r.json()
+
+images = []
+if MODEL.startswith("gpt-image-"):
+    fields = {"model": MODEL, "prompt": prompt, "size": "1024x1024", "n": 1}
+    if SOURCE:
+        with SOURCE.open("rb") as f:
+            data = send("/v1/images/edits", data=fields,
+                        files={"image": ("photo.png", f, "image/png")})
+    else:
+        data = send("/v1/images/generations", json=fields)
+    for item in data.get("data", []):
+        if item.get("b64_json"):
+            images.append(base64.b64decode(item["b64_json"]))
+        elif item.get("url", "").startswith("https://"):
+            response = requests.get(item["url"], timeout=90)
+            response.raise_for_status()
+            images.append(response.content)
+else:
+    parts = [{"text": prompt}]
+    if SOURCE:
+        parts.insert(0, {"inlineData": {"mimeType": "image/png",
+            "data": base64.b64encode(SOURCE.read_bytes()).decode()}})
+    data = send("/v1beta/models/" + MODEL + ":generateContent", json={
+        "contents": [{"role": "user", "parts": parts}],
+        "generationConfig": {"responseModalities": ["TEXT", "IMAGE"],
+                             "imageConfig": {"aspectRatio": "1:1"}}})
+    for candidate in data.get("candidates", []):
+        for part in candidate.get("content", {}).get("parts", []):
+            inline = part.get("inlineData") or part.get("inline_data") or {}
+            if inline.get("data"):
+                images.append(base64.b64decode(inline["data"]))
+if not images:
+    raise RuntimeError("No image returned. Inspect finishReason and the text parts.")
+for i, raw in enumerate(images):
+    with Image.open(io.BytesIO(raw)) as image:
+        extension = {"JPEG":"jpg", "PNG":"png", "WEBP":"webp"}[image.format]
+        print(image.size, image.format)
+        image.verify()
+    Path(f"result-{i}.{extension}").write_bytes(raw)
+```
+
+## 按模型设置尺寸
+
+GPT Image 三个型号都验证了 `1024x1024`、横图 `1536x1024`、竖图 `1024x1536` 和单张 PNG 编辑。也可向 edits 发送 JSON，`image` 传完整的 PNG data URI。传 `quality=medium`、`output_format=jpeg`、`output_compression=85` 和 `background=opaque` 后，三次横图样例仍为 PNG。请依据解码后的实际格式保存，要求 JPEG 时在本地转换。
+
+Nano Banana 在 `generationConfig.imageConfig` 下设置 `aspectRatio` 和 `imageSize`。`1K` 表示尺寸档。下表为一次 `16:9`、`1K` 的成品，不保证每张图像素相同。
+
+| 模型 | 文件 | 像素 |
+| --- | --- | --- |
+| `nanobanana_3` | JPEG | 1344 × 756 |
+| `nanobanana_2_1` | JPEG | 1376 × 768 |
+| `nanobanana_pro` | JPEG | 1376 × 768 |
+| `nanobanana_2` | JPEG | 1376 × 768 |
+| `nanobanana` | PNG | 1344 × 768 |
+
+需要精确比例时预留裁切空间。多轮改图请将上一轮成品作为下一轮参考图，并重复必须保留的特征。GPT Image 按张，Nano Banana 按用量计费。[查看价格](https://api.getinfinityblue.com/pricing)。
+
+## 传入高级选项前
+
+一次只增加一个选项。GPT Image 的 `response_format=b64_json` 与 `size=1024x1536`、`quality=low` 组合已返回图片。遮罩、透明背景、分片预览和多张并发输出的效果尚未逐型号确认，请先用一张图验收。Nano Banana 先用默认尺寸，确认出图后再调比例。图片编辑只需把本地文件交给图片接口，无需先单独上传文件。
+

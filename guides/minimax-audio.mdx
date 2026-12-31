@@ -3,16 +3,19 @@ title: "MiniMax audio guide"
 description: "Generate an MP3, select a system voice, synthesize long documents, and transcribe audio with subtitles."
 ---
 
-Create an INB API key in the [token console](https://api.getinfinityblue.com/console/token) and select **MiniMax 语音** (`minimax-audio`). The examples use Bash, curl and jq.
+Create an INB API key in the [token console](https://api.getinfinityblue.com/keys) and select **MiniMax Audio** (`minimax-audio`). The examples use Bash, curl and jq.
 
 ```bash
 export INB_BASE='https://api.getinfinityblue.com'
-read -rsp 'INB API key: ' INB_TOKEN; echo
+if [[ -z "$INB_API_KEY" ]]; then
+  read -rsp 'INB API key: ' INB_API_KEY
+  echo
+fi
 inb() {
   local path="$1"
   shift
   curl --silent --show-error --fail-with-body \
-    -H "Authorization: Bearer $INB_TOKEN" "$INB_BASE$path" "$@"
+    -H "Authorization: Bearer $INB_API_KEY" "$INB_BASE$path" "$@"
 }
 ```
 
@@ -62,7 +65,8 @@ Save `task.json`. Poll the returned `query_path`, then fetch `download_path` wit
 fetch_audio() {
   local query state output
   query=$(jq -er '.query_path' task.json) || return 1
-  while true; do
+  local attempt
+  for ((attempt=1; attempt<=90; attempt++)); do
     inb "$query" > status.json || return 1
     state=$(jq -er '.status' status.json) || return 1
     case "$state" in
@@ -75,6 +79,8 @@ fetch_audio() {
       *) cat status.json >&2; return 1 ;;
     esac
   done
+  echo 'Keep task.json and resume polling later' >&2
+  return 1
 }
 fetch_audio
 ```
@@ -100,3 +106,18 @@ Synthesis is billed per input character unit. A Chinese character counts as two 
 Upload UTF-8 TXT files or ZIP archives of TXT files, up to 20 MB per upload. Each document supports up to 100,000 billing units, with one million total per ZIP. TXT reservations use the byte size, capped at 100,000 units. ZIP tasks reserve one million units. Transcription reserves 500 seconds per request. Final charges use actual usage. For short scripts, TXT requires less available balance.
 
 If your key has a model allowlist, enable your chosen TTS model, `asr-1.0` for transcription, `minimax-system-voices` for the catalogue and `minimax-speech-file` for uploads as needed.
+
+## Control voice and output
+
+All six IDs returned MP3 audio and subtitles. Versions 2.8, 2.6 and 02 each come in turbo and hd. Audition a short identical passage with one voice before processing a full script.
+
+| Option | How to use it |
+| --- | --- |
+| `voice_setting.voice_id` | Pick an ID from the system list. The fallback voice is `male-qn-qingse`. |
+| `voice_setting.speed`, `vol`, `pitch` | Rate 0.5 to 2, volume above 0 up to 10, pitch -12 to 12. Start with 1, 1 and 0 respectively. |
+| `voice_setting.emotion` | Try `happy`. Results depend on the voice and version. Try `english_normalization` for spoken numbers. |
+| `audio_setting` | A tested combination is `format=mp3`, `sample_rate=32000`, `bitrate=128000`, `channel=1`. Synthesis `extra_info.audio_length` uses milliseconds. Transcription `duration` uses seconds. |
+| `language_boost`, `pronunciation_dict.tone` | Use `Chinese` for Mandarin. Supply word-level pronunciation overrides such as `["海风/(hai3)(feng1)"]`. |
+| `timbre_weights`, `voice_modify` | For a mix, supply voice_id and weight per element and omit the single voice. Audition any effects first. |
+| `subtitle_enable`, `subtitle_type` | Enable captions for synchronous speech. Start without a type. Omit these two fields, stream and output_format for asynchronous speech. |
+| `timestamp_level`, `subtitle_export` | Request word timestamps if needed. For srt or vtt, save the subtitles string directly. Segments appear in segments. |

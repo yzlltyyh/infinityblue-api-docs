@@ -1,73 +1,95 @@
 ---
-title: "多模态输入"
-description: "在对话中发送图片与 PDF"
+title: "图片、PDF、音频与视频输入"
+description: "选择正确的内容块，把文件直接放入同一次请求。"
 ---
 
-# 多模态输入
+## 对话识图
 
-支持视觉能力的模型可以在对话中接收图片和 PDF，与文本一起处理。
+在[选型表](/zh/guides/model-selection)中选择已验证识图的模型。示例使用 `glm-chat`。`glm-5.3` 和 `deepseek-v4-pro` 在图片请求中返回 400，可分别选择 `glm-5.3-flash` 或 `deepseek-flash`。
 
-## 发送图片（URL）
-
-```json
-{
-  "model": "gpt-5.4",
-  "messages": [
-    {
-      "role": "user",
-      "content": [
-        {"type": "text", "text": "图片里有什么？"},
-        {"type": "image_url", "image_url": {"url": "https://example.com/cat.jpg"}}
-      ]
-    }
-  ]
-}
-```
-
-## 发送图片（本地 base64）
+以下示例均使用 Python requests 和 `INB_API_KEY`。先将要分析的 PNG 存为 `screen.png`。
 
 ```python
-import base64
-from openai import OpenAI
+import base64, os, requests
+from pathlib import Path
 
-client = OpenAI(api_key="YOUR_API_KEY", base_url="https://api.getinfinityblue.com/v1")
+def post(path, body):
+    r = requests.post("https://api.getinfinityblue.com" + path,
+        headers={"Authorization":"Bearer " + os.environ["INB_API_KEY"]},
+        json=body, timeout=(15, 180))
+    r.raise_for_status()
+    data = r.json()
+    if data.get("error"):
+        raise RuntimeError(data["error"])
+    return data
 
-with open("cat.jpg", "rb") as f:
-    image_data = base64.b64encode(f.read()).decode("utf-8")
+def encode(filename):
+    return base64.b64encode(Path(filename).read_bytes()).decode()
 
-response = client.chat.completions.create(
-    model="gpt-5.4",
-    messages=[{
-        "role": "user",
-        "content": [
-            {"type": "text", "text": "图片里有什么？"},
-            {"type": "image_url", "image_url": {"url": f"data:image/jpeg;base64,{image_data}"}}
-        ]
-    }]
-)
-print(response.choices[0].message.content)
+data = post("/v1/chat/completions", {
+    "model": "glm-5.3-flash",
+    "messages": [{"role": "user", "content": [
+        {"type": "text", "text": "What do you see in this screenshot?"},
+        {"type": "image_url", "image_url": {"url": "data:image/png;base64," + encode("screen.png")}}
+    ]}]
+})
+print(data["choices"][0]["message"]["content"])
 ```
 
-## `detail` 参数
+## Gemini 原生文件输入
 
-`image_url` 对象支持 `detail` 字段，控制图片处理精度：
+复用上面的 `post` 和 `encode` 函数，令牌切换为 `gemini-chat-sale`。`inlineData.data` 仅放 Base64，MIME 单独传。更换文件时同时修改文件名、MIME 和问题。
 
-- `"auto"`（默认）：由模型根据图片大小自动选择。
-- `"low"`：降采样到 512×512，消耗 token 更少，适合不需要细节的场景。
-- `"high"`：保留高分辨率，消耗 token 更多，适合需要识别文字或细节的图片。
-
-```json
-{"type": "image_url", "image_url": {"url": "...", "detail": "high"}}
+```python
+model = "gemini-3.5-flash-lite"
+parts = [
+    {"inlineData": {"mimeType": "application/pdf", "data": encode("report.pdf")}},
+    {"text": "Which reference number appears on the first page?"}
+]
+data = post(f"/v1beta/models/{model}:generateContent",
+            {"contents": [{"role": "user", "parts": parts}]})
+for candidate in data.get("candidates", []):
+    for part in candidate.get("content", {}).get("parts", []):
+        if not part.get("thought") and "text" in part:
+            print(part["text"])
 ```
 
-## 支持的能力
+## GPT Responses 读取 PDF
 
-| 模型 | 图片 | PDF |
-|---|---|---|
-| `gpt-5.4` / `gpt-5.5` | ✅ | ✅ |
-| `gemini-3.1-pro-preview` / `gemini-2.5-pro` | ✅ | ✅ |
-| `gemini-2.5-flash` / `gemini-3-flash-preview` | ✅ | ✅ |
+令牌选 `gpt-chat`，复用上面的辅助函数。单次请求中的 `input_file` 带文件名和完整 data URI。
 
-<Note>
-  本网关当前不提供音频转录或语音输入能力。如需处理音频内容，请先在本地转录为文本后再发送。
-</Note>
+```python
+data = post("/v1/responses", {
+    "model": "gpt-6.3-astra",
+    "input": [{"role": "user", "content": [
+        {"type": "input_file", "filename": "report.pdf",
+         "file_data": "data:application/pdf;base64," + encode("report.pdf")},
+        {"type": "input_text", "text": "What is the reference number?"}
+    ]}]
+})
+for item in data["output"]:
+    if item.get("type") == "message":
+        for block in item["content"]:
+            if block.get("type") == "output_text":
+                print(block["text"])
+```
+
+## 哪些文件能读到内容
+
+用一页 PDF 核对编号，用 3 秒 MP4 核对方块颜色，用短 MP3 核对读出的数字。通过表示收到了预期答案。未确认包含超时、临时不可用和答案不匹配等情况。表中只覆盖上面的单次请求方式。
+
+| 模型 | application/pdf | video/mp4 | audio/mpeg |
+| --- | --- | --- | --- |
+| `gemini-3.8-flash` | 通过 | 通过 | 通过 |
+| `gemini-4-carbon` | 通过 | 未确认 | 未确认 |
+| `gemini-3.5-flash-lite` | 通过 | 通过 | 通过 |
+| `gemini-3.1-pro-preview` | 通过 | 通过 | 通过 |
+| `gemini-4-argon` | 通过 | 通过 | 通过 |
+| `gemini-4-hydrogen` | 通过 | 通过 | 通过 |
+| `gemini-4-neon` | 通过 | 通过 | 通过 |
+| `gemini-3.7-flash` | 通过 | 通过 | 未确认 |
+| `gemini-helium` | 通过 | 通过 | 通过 |
+| `gemini-3-flash-preview` | 通过 | 通过 | 通过 |
+| `gpt-6.3-astra` | 通过 | 未确认 | 未确认 |
+
+图片较大时先缩小尺寸，文件较长时按页或时间切片。只需转写语音可用 [ASR](/zh/guides/minimax-audio)。视频输入超时时，可以按时间戳抽取关键帧后用识图模型处理，同时单独转写音轨。

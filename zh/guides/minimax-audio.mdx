@@ -3,21 +3,24 @@ title: "MiniMax 语音接入指南"
 description: "从一段 MP3 开始，接入系统音色、长文本配音、识别与字幕导出。"
 ---
 
-在[令牌管理](https://api.getinfinityblue.com/console/token)创建 INB API Key，分组选 **MiniMax 语音**（`minimax-audio`）。下面的示例使用 Bash、curl 和 jq。
+在[令牌管理](https://api.getinfinityblue.com/keys)创建 INB API Key，分组选 **MiniMax 语音**（`minimax-audio`）。下面的示例使用 Bash、curl 和 jq。
 
 ```bash
 export INB_BASE='https://api.getinfinityblue.com'
-read -rsp 'INB API key: ' INB_TOKEN; echo
+if [[ -z "$INB_API_KEY" ]]; then
+  read -rsp 'INB API key: ' INB_API_KEY
+  echo
+fi
 inb() {
   local path="$1"
   shift
   curl --silent --show-error --fail-with-body \
-    -H "Authorization: Bearer $INB_TOKEN" "$INB_BASE$path" "$@"
+    -H "Authorization: Bearer $INB_API_KEY" "$INB_BASE$path" "$@"
 }
 ```
 
 
-模型广场可能同时显示通用 OpenAI 标签。上述分组的语音请求使用本指南列出的 MiniMax 专用路径，异步成品按返回的下载路径获取。
+语音接口使用 `/minimax/v1` 前缀。异步配音完成后，按响应给出的下载路径获取文件。
 
 ## 合成并播放第一段 MP3
 
@@ -62,7 +65,8 @@ jq -n --arg f "$FILE_ID" '{model:"speech-2.8-turbo",text_file_id:$f,audio_settin
 fetch_audio() {
   local query state output
   query=$(jq -er '.query_path' task.json) || return 1
-  while true; do
+  local attempt
+  for ((attempt=1; attempt<=90; attempt++)); do
     inb "$query" > status.json || return 1
     state=$(jq -er '.status' status.json) || return 1
     case "$state" in
@@ -75,6 +79,8 @@ fetch_audio() {
       *) cat status.json >&2; return 1 ;;
     esac
   done
+  echo 'Keep task.json and resume polling later' >&2
+  return 1
 }
 fetch_audio
 ```
@@ -97,6 +103,21 @@ jq -ej '.subtitles' transcript.json > transcript.srt
 
 配音按计费字符计价，一个汉字计两个字符，标点和空格通常各计一个。识别按实际音频秒数结算。系统音色和文稿上传免费。各档单价见[模型广场](https://api.getinfinityblue.com/pricing/speech-2.8-turbo)。
 
-配音文稿支持 UTF-8 TXT 与含 TXT 的 ZIP，单次上传最多 20 MB。每篇上限 10 万计费字符，ZIP 合计最多 100 万。TXT 按文件字节数估算预扣，最多预扣 10 万字符；ZIP 每单按 100 万字符预扣。识别每单先按 500 秒预扣，最后按实际用量结算。小文稿优先用 TXT，以降低临时占用额度。
+配音文稿支持 UTF-8 TXT 与含 TXT 的 ZIP，单次上传最多 20 MB。每篇上限 10 万计费字符，ZIP 合计最多 100 万。TXT 按文件字节数估算预扣，最多预扣 10 万字符。ZIP 每单按 100 万字符预扣。识别每单先按 500 秒预扣，最后按实际用量结算。小文稿优先用 TXT，以降低临时占用额度。
 
 若令牌启用了模型白名单，按需放行配音模型、`asr-1.0`、`minimax-system-voices`（查音色）和 `minimax-speech-file`（上传文稿）。
+
+## 怎样控制声音
+
+六个型号都通过了 MP3 和字幕样例。2.8、2.6 和 02 各有 turbo 和 hd。先用同一小段文字、同一音色试听，再为长文选择版本。
+
+| 参数 | 用法 |
+| --- | --- |
+| `voice_setting.voice_id` | 使用系统音色列表中的 ID。未指定时使用 `male-qn-qingse`。 |
+| `voice_setting.speed`、`vol`、`pitch` | 语速 0.5 至 2，音量大于 0 且不超过 10，音高 -12 至 12。常用初始值依次为 1、1、0。 |
+| `voice_setting.emotion` | 例如 `happy`。效果随音色和版本变化。英文数字可试 `english_normalization`。 |
+| `audio_setting` | 已验证 `format=mp3`、`sample_rate=32000`、`bitrate=128000`、`channel=1` 的组合。音频时长的单位请区分，配音 `extra_info.audio_length` 为毫秒，转写 `duration` 为秒。 |
+| `language_boost`、`pronunciation_dict.tone` | 中文可传 `Chinese`。多音字按词指定拼音，例如 `["海风/(hai3)(feng1)"]`。 |
+| `timbre_weights`、`voice_modify` | 混音时使用带 voice_id 和 weight 的数组，避免同时指定单一音色。音效参数先短句试听。 |
+| `subtitle_enable`、`subtitle_type` | 同步配音可开启字幕，先省略类型。异步配音请去掉这两个字段及 stream、output_format。 |
+| `timestamp_level`、`subtitle_export` | 转写可请求 word 级时间戳。导出 srt 或 vtt 后，直接保存 subtitles 字符串，分段信息在 segments。 |

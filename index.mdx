@@ -1,42 +1,17 @@
 ---
-title: "Introduction"
-description: "Welcome to InfinityBlue API documentation"
+title: "InfinityBlue API"
+description: "Choose a model and get your first result"
 ---
 
-# InfinityBlue API
-
-Use the OpenAI-compatible InfinityBlue API to access GPT, Gemini, DeepSeek, Kimi and MiniMax. Set your SDK base URL to `https://api.getinfinityblue.com/v1` and use a token for the model group you need.
-
-## Get started
+Choose a task and create a key for the matching group. Already have a key? [List your models](/quickstart/auth) to check which IDs it can use.
 
 <CardGroup cols={2}>
-  <Card title="Quickstart" icon="rocket" href="/quickstart/auth">
-    Get your first request working in 5 minutes
-  </Card>
-  <Card title="Model Selection" icon="microchip" href="/guides/model-selection">
-    Compare every supported model and pick the right one
-  </Card>
-  <Card title="Guides" icon="book" href="/guides/streaming">
-    Streaming, multimodal input, and advanced patterns
-  </Card>
-  <Card title="GitHub" icon="github" href="https://github.com/yzlltyyh/infinityblue-api-docs">
-    Source of truth for this documentation
-  </Card>
+<Card title="Make your first request" icon="rocket" href="/quickstart/first-request">Send a message to Kimi and read the answer and usage.</Card>
+<Card title="Compare models" icon="list" href="/guides/model-selection">Check use cases, image input, tool calls and endpoint support.</Card>
+<Card title="Chat and tools" icon="comments" href="/guides/chat">Tune reasoning, request JSON and return tool results.</Card>
+<Card title="Generate and edit images" icon="image" href="/guides/images">Supply references and save the result locally.</Card>
+<Card title="Make a video" icon="video" href="/guides/video">Choose a duration and frame, submit a job, poll and download the MP4.</Card>
+<Card title="Speech and transcription" icon="microphone" href="/guides/minimax-audio">Try a system voice, narrate text or export subtitles.</Card>
 </CardGroup>
 
-## Quick example
-
-```bash
-curl https://api.getinfinityblue.com/v1/chat/completions \
-  -H "Authorization: Bearer YOUR_API_KEY" \
-  -H "Content-Type: application/json" \
-  -d '{
-    "model": "gpt-5.4",
-    "messages": [{"role": "user", "content": "Hello!"}]
-  }'
-```
-
-<Note>
-  If you find anything missing or unclear in these docs, open an issue or PR on
-  [GitHub](https://github.com/yzlltyyh/infinityblue-api-docs).
-</Note>
+[Live catalog and pricing](https://api.getinfinityblue.com/pricing) · [Groups and billing](/introduction) · [Troubleshooting](/quickstart/errors)

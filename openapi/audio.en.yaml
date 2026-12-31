@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: InfinityBlue · MiniMax Audio
-  version: 0.3.1
+  version: 2026.12.31
   description: Use an INB key in the minimax-audio group for synthesis, transcription and voice discovery.
 servers:
 - url: https://api.getinfinityblue.com
@@ -17,14 +17,14 @@ paths:
       - MiniMax Audio
       operationId: minimaxSynthesizeSpeech
       summary: Synthesize speech
-      description: Synthesize up to 10,000 text characters per request. Download data.audio directly from its signed
-        URL without the INB key. See the [audio guide](/guides/minimax-audio).
+      description: Synthesize up to 10,000 text characters per request. Download data.audio directly from its signed URL without the
+        INB key. See the [audio guide](/guides/minimax-audio).
       x-mint:
         metadata:
           title: Synthesize speech
           sidebarTitle: Synthesize speech
-        content: Synthesize up to 10,000 text characters per request. Download data.audio directly from its signed URL
-          without the INB key. See the [audio guide](/guides/minimax-audio).
+        content: Synthesize up to 10,000 text characters per request. Download data.audio directly from its signed URL without the
+          INB key. See the [audio guide](/guides/minimax-audio).
       responses:
         '200':
           description: Success
@@ -62,14 +62,14 @@ paths:
       - MiniMax Audio
       operationId: minimaxCreateSpeechTask
       summary: Create a long-form speech task
-      description: Supply either text or text_file_id. Inline text supports up to 100,000 billing characters. Save query_path
-        for polling. Each submission creates a task. See the [audio guide](/guides/minimax-audio).
+      description: Supply either text or text_file_id. Inline text supports up to 100,000 billing characters. Save query_path for
+        polling. Each submission creates a task. See the [audio guide](/guides/minimax-audio).
       x-mint:
         metadata:
           title: Create a long-form speech task
           sidebarTitle: Create a long-form speech task
-        content: Supply either text or text_file_id. Inline text supports up to 100,000 billing characters. Save query_path
-          for polling. Each submission creates a task. See the [audio guide](/guides/minimax-audio).
+        content: Supply either text or text_file_id. Inline text supports up to 100,000 billing characters. Save query_path for polling.
+          Each submission creates a task. See the [audio guide](/guides/minimax-audio).
       responses:
         '200':
           description: Success
@@ -77,6 +77,9 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/CreatedTask'
+              example:
+                task_id: task_example
+                query_path: /minimax/v1/query/t2a_async_query_v2/task_example
         '400':
           $ref: '#/components/responses/Error400'
         '401':
@@ -106,14 +109,14 @@ paths:
       - MiniMax Audio
       operationId: minimaxGetSpeechTask
       summary: Get speech task status
-      description: Follow the returned query_path. On Success use download_path. On Failed read base_resp.status_msg.
-        See the [audio guide](/guides/minimax-audio).
+      description: Follow the returned query_path. On Success use download_path. On Failed read base_resp.status_msg. See the [audio
+        guide](/guides/minimax-audio).
       x-mint:
         metadata:
           title: Get speech task status
           sidebarTitle: Get speech task status
-        content: Follow the returned query_path. On Success use download_path. On Failed read base_resp.status_msg. See
-          the [audio guide](/guides/minimax-audio).
+        content: Follow the returned query_path. On Success use download_path. On Failed read base_resp.status_msg. See the [audio
+          guide](/guides/minimax-audio).
       responses:
         '200':
           description: Success
@@ -121,6 +124,10 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/TaskStatus'
+              example:
+                status: Success
+                task_id: task_example
+                download_path: /v1/tasks/task_example/artifacts/audio/content
         '400':
           $ref: '#/components/responses/Error400'
         '401':
@@ -137,7 +144,7 @@ paths:
         required: true
         schema:
           type: string
-        example: task_EXAMPLE
+        example: task_example
         description: The string task ID returned by INB.
   /v1/tasks/{task_id}/artifacts/audio/content:
     get:
@@ -145,14 +152,14 @@ paths:
       - MiniMax Audio
       operationId: minimaxDownloadSpeech
       summary: Download async speech output
-      description: Use a key from the same INB account with the download_path from a successful task. The MP3 example
-        returns a binary TAR archive containing the audio. See the [audio guide](/guides/minimax-audio).
+      description: Use a key from the same INB account with the download_path from a successful task. The MP3 example returns a binary
+        TAR archive containing the audio. See the [audio guide](/guides/minimax-audio).
       x-mint:
         metadata:
           title: Download async speech output
           sidebarTitle: Download async speech output
-        content: Use a key from the same INB account with the download_path from a successful task. The MP3 example returns
-          a binary TAR archive containing the audio. See the [audio guide](/guides/minimax-audio).
+        content: Use a key from the same INB account with the download_path from a successful task. The MP3 example returns a binary
+          TAR archive containing the audio. See the [audio guide](/guides/minimax-audio).
       responses:
         '200':
           description: Success
@@ -177,7 +184,7 @@ paths:
         required: true
         schema:
           type: string
-        example: task_EXAMPLE
+        example: task_example
         description: The string task ID returned by INB.
   /minimax/v1/files/upload:
     post:
@@ -185,14 +192,14 @@ paths:
       - MiniMax Audio
       operationId: minimaxUploadSpeechInput
       summary: Upload a synthesis document
-      description: Upload a UTF-8 TXT or a ZIP containing TXT files, up to 20 MB. Pass file.file_id back as text_file_id.
-        ZIP synthesis reserves one million billing characters. Use TXT for small inputs. See the [audio guide](/guides/minimax-audio).
+      description: Upload a UTF-8 TXT or a ZIP containing TXT files, up to 20 MB. Pass file.file_id back as text_file_id. ZIP synthesis
+        reserves one million billing characters. Use TXT for small inputs. See the [audio guide](/guides/minimax-audio).
       x-mint:
         metadata:
           title: Upload a synthesis document
           sidebarTitle: Upload a synthesis document
-        content: Upload a UTF-8 TXT or a ZIP containing TXT files, up to 20 MB. Pass file.file_id back as text_file_id.
-          ZIP synthesis reserves one million billing characters. Use TXT for small inputs. See the [audio guide](/guides/minimax-audio).
+        content: Upload a UTF-8 TXT or a ZIP containing TXT files, up to 20 MB. Pass file.file_id back as text_file_id. ZIP synthesis
+          reserves one million billing characters. Use TXT for small inputs. See the [audio guide](/guides/minimax-audio).
       responses:
         '200':
           description: Success
@@ -200,6 +207,10 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/UploadedFile'
+              example:
+                file:
+                  file_id: task_example
+                  purpose: t2a_async_input
         '400':
           $ref: '#/components/responses/Error400'
         '401':
@@ -237,14 +248,14 @@ paths:
       - MiniMax Audio
       operationId: minimaxTranscribeAudio
       summary: Transcribe audio and export subtitles
-      description: Upload one audio file up to 50 MB and 500 seconds. Set subtitle_export to srt or vtt to include subtitles
-        in the JSON response. Duration is in seconds. See the [audio guide](/guides/minimax-audio).
+      description: Upload one audio file up to 50 MB and 500 seconds. Set subtitle_export to srt or vtt to include subtitles in the
+        JSON response. Duration is in seconds. See the [audio guide](/guides/minimax-audio).
       x-mint:
         metadata:
           title: Transcribe audio and export subtitles
           sidebarTitle: Transcribe audio and export subtitles
-        content: Upload one audio file up to 50 MB and 500 seconds. Set subtitle_export to srt or vtt to include subtitles
-          in the JSON response. Duration is in seconds. See the [audio guide](/guides/minimax-audio).
+        content: Upload one audio file up to 50 MB and 500 seconds. Set subtitle_export to srt or vtt to include subtitles in the
+          JSON response. Duration is in seconds. See the [audio guide](/guides/minimax-audio).
       responses:
         '200':
           description: Success
@@ -316,14 +327,14 @@ paths:
       - MiniMax Audio
       operationId: minimaxListSystemVoices
       summary: List system voices
-      description: List available system voices at no charge. Pass the returned voice_id as voice_setting.voice_id in
-        a synthesis request. See the [audio guide](/guides/minimax-audio).
+      description: List available system voices at no charge. Pass the returned voice_id as voice_setting.voice_id in a synthesis
+        request. See the [audio guide](/guides/minimax-audio).
       x-mint:
         metadata:
           title: List system voices
           sidebarTitle: List system voices
-        content: List available system voices at no charge. Pass the returned voice_id as voice_setting.voice_id in a
-          synthesis request. See the [audio guide](/guides/minimax-audio).
+        content: List available system voices at no charge. Pass the returned voice_id as voice_setting.voice_id in a synthesis request.
+          See the [audio guide](/guides/minimax-audio).
       responses:
         '200':
           description: Success
@@ -331,6 +342,9 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Voices'
+              example:
+                system_voice:
+                - voice_id: male-qn-qingse
         '400':
           $ref: '#/components/responses/Error400'
         '401':
@@ -391,24 +405,60 @@ components:
         voice_id:
           type: string
           default: male-qn-qingse
+          description: Select a voice from system_voice.
         speed:
           type: number
+          minimum: 0.5
+          maximum: 2
+          default: 1
+          description: Speaking rate multiplier.
         vol:
           type: number
+          maximum: 10
+          exclusiveMinimum: 0
+          default: 1
+          description: Volume multiplier.
         pitch:
           type: integer
+          minimum: -12
+          maximum: 12
+          default: 0
+          description: Pitch adjustment.
+        emotion:
+          type: string
+          example: happy
+          description: Try happy. Support depends on the model and voice.
+        english_normalization:
+          type: boolean
+          description: Normalize English numbers.
+        latex_read:
+          type: boolean
+          description: Optional formula reading. Test a short passage first.
     AudioSetting:
       type: object
       properties:
         format:
           type: string
           example: mp3
+          description: Examples use MP3. Match other codecs to your player.
         sample_rate:
           type: integer
-        bitrate:
-          type: integer
+          example: 32000
+          description: Sample rate in Hz.
         channel:
           type: integer
+          enum:
+          - 1
+          - 2
+          description: 1 for mono, 2 for stereo.
+        bitrate:
+          type: integer
+          enum:
+          - 32000
+          - 64000
+          - 128000
+          - 256000
+          description: MP3 bitrate in bits per second.
     SyncInput:
       type: object
       properties:
@@ -423,8 +473,17 @@ components:
           $ref: '#/components/schemas/AudioSetting'
         language_boost:
           type: string
+          example: Chinese
+          description: Language hint. Use Chinese for Mandarin.
         pronunciation_dict:
           type: object
+          properties:
+            tone:
+              type: array
+              items:
+                type: string
+                example: 海风/(hai3)(feng1)
+                description: Override the pronunciation of a word.
         timbre_weights:
           type: array
           items:
@@ -434,10 +493,26 @@ components:
                 type: string
               weight:
                 type: number
+          description: Mix system voices with weights. Omit the single voice_id when mixing.
         voice_modify:
           type: object
+          properties:
+            pitch:
+              type: integer
+              description: Pitch.
+            intensity:
+              type: integer
+              description: Intensity.
+            timbre:
+              type: integer
+              description: Timbre.
+            sound_effects:
+              type: string
+              description: Optional effect.
+          description: Advanced effects depend on the voice and model.
         aigc_watermark:
           type: boolean
+          description: Request an audio watermark.
         stream:
           type: boolean
           enum:
@@ -448,11 +523,14 @@ components:
           - url
         subtitle_enable:
           type: boolean
+          description: Request a temporary data.subtitle_file link.
         subtitle_type:
           type: string
+          description: Optional when subtitles are enabled.
       required:
       - model
       - text
+      additionalProperties: false
     AsyncInput:
       type: object
       properties:
@@ -466,8 +544,17 @@ components:
           $ref: '#/components/schemas/AudioSetting'
         language_boost:
           type: string
+          example: Chinese
+          description: Language hint. Use Chinese for Mandarin.
         pronunciation_dict:
           type: object
+          properties:
+            tone:
+              type: array
+              items:
+                type: string
+                example: 海风/(hai3)(feng1)
+                description: Override the pronunciation of a word.
         timbre_weights:
           type: array
           items:
@@ -477,10 +564,26 @@ components:
                 type: string
               weight:
                 type: number
+          description: Mix system voices with weights. Omit the single voice_id when mixing.
         voice_modify:
           type: object
+          properties:
+            pitch:
+              type: integer
+              description: Pitch.
+            intensity:
+              type: integer
+              description: Intensity.
+            timbre:
+              type: integer
+              description: Timbre.
+            sound_effects:
+              type: string
+              description: Optional effect.
+          description: Advanced effects depend on the voice and model.
         aigc_watermark:
           type: boolean
+          description: Request an audio watermark.
         text_file_id:
           type: string
           description: The file.file_id from a document uploaded by this INB account.
@@ -491,6 +594,7 @@ components:
         - text
       - required:
         - text_file_id
+      additionalProperties: false
     SyncResult:
       type: object
       properties:
@@ -505,6 +609,10 @@ components:
             subtitle_file:
               type: string
               format: uri
+            status:
+              type: integer
+            ced:
+              type: integer
         extra_info:
           type: object
           properties:
@@ -580,6 +688,8 @@ components:
                 type: string
               speaker:
                 type: string
+              id:
+                type: integer
         n_speakers:
           type: integer
         subtitles:

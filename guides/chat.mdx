@@ -1,0 +1,134 @@
+---
+title: "Chat, reasoning and tool calls"
+description: "Choose a format, tune reasoning, request JSON and complete a tool call."
+---
+
+## Pick the format your client uses
+
+Choose a model and key group from [model selection](/guides/model-selection). When switching formats, update both your payload and the response parser.
+
+| API | Required input | Read the answer |
+| --- | --- | --- |
+| `POST /v1/chat/completions` | `model`, `messages` | `choices[0].message.content` |
+| `POST /v1/responses` | `model`, `input` | Read `output_text` blocks from `message` items in `output` |
+| `POST /v1/messages` | `model`, `messages`, `max_tokens` and `anthropic-version: 2023-06-01` header | `text` blocks in `content` |
+| `POST /v1beta/models/{model}:generateContent` | Model ID in path and `contents` in body | `candidates[].content.parts[].text` |
+
+<CodeGroup>
+```bash Responses
+curl -fsS https://api.getinfinityblue.com/v1/responses \
+  -H "Authorization: Bearer $INB_API_KEY" -H 'Content-Type: application/json' \
+  -d '{"model":"MiniMax-M4","instructions":"Be concise.","input":"Name two test cases for an empty cart.","max_output_tokens":512}' |
+  jq -r '.output[] | select(.type=="message") | .content[] | select(.type=="output_text") | .text'
+```
+```bash Messages
+curl -fsS https://api.getinfinityblue.com/v1/messages \
+  -H "Authorization: Bearer $INB_API_KEY" -H 'Content-Type: application/json' \
+  -H 'anthropic-version: 2023-06-01' \
+  -d '{"model":"deepseek-flash","max_tokens":512,"messages":[{"role":"user","content":"Name two weekdays."}]}' |
+  jq -r '.content[] | select(.type=="text") | .text'
+```
+</CodeGroup>
+
+## Tune request parameters
+
+- Order `messages` chronologically. Keep relevant turns and manage state in your backend. Use `instructions` for Responses, top-level `system` for Messages and `systemInstruction.parts` for Gemini.
+- Limit output with `max_tokens`, `max_output_tokens` or `generationConfig.maxOutputTokens`. Reasoning can consume the budget. Check the stop reason on truncation. When using `max_completion_tokens` in a GPT client, remove `max_tokens`.
+- `temperature` adjusts randomness and `top_p` restricts the candidate set. Start with defaults and vary one setting at a time. All four Kimi IDs rejected `top_p=0.9`. Omit it or set `0.95`.
+
+| Family | Recommended settings and billing thresholds |
+| --- | --- |
+| Kimi K3, K3.1 Pro and Highspeed | Prefer `low`, `high` or `max` for `reasoning_effort`. K3.1 Pro defaults to `max`. The Kimi context window is 1,048,576 tokens. |
+| Kimi K3.2 Flash | Start extraction with `low`. For more involved tasks try `medium`, `high`, `xhigh` or `max`. |
+| MiniMax M4 and M3.1 Flash | Choose `low`, `medium`, `high`, `xhigh` or `max`. MiniMax M models have a 1,000,000-token window. |
+| MiniMax M3 | Omit effort. Above 512,000 input tokens including cache, the long-context tier applies to the request. `service_tier=priority` carries a premium. |
+| DeepSeek | For short tasks use `"thinking":{"type":"disabled"}`. For reasoning omit this switch and try `reasoning_effort=high` or `max`. Peak hours are weekdays 09:00 to 12:00 and 14:00 to 18:00 UTC+8. |
+| GLM | Both IDs accept `thinking.type=disabled`. Choose `glm-5.3-flash` for images. |
+| GPT | Start with default sampling and reasoning. Long-context pricing starts above 272,000 input tokens. |
+| Gemini | Use `generationConfig` for native requests. Try `thinkingConfig.thinkingLevel` without `thinkingBudget`. For `gemini-3.1-pro-preview` the long tier begins above 200,000 input tokens. |
+
+Pricing thresholds and model input limits are different values. Accepting an effort setting does not demonstrate a change in reasoning. Compare latency, accuracy and usage on your workload.
+
+## Cache use and JSON output
+
+Kimi uses a five-minute implicit cache by default. To reuse a prompt across longer intervals, add `prompt_cache_options` at the top level, keep the prefix stable and put new questions last. One-hour retention changes write pricing. Check usage for hits.
+
+```json
+{
+  "model": "kimi-k3.2-flash",
+  "messages": [{"role":"user","content":"Return a JSON object with key city from this address: 10 Main Street, London."}],
+  "prompt_cache_options": {"mode":"implicit","ttl":"1h"},
+  "reasoning_effort": "low",
+  "response_format": {"type":"json_object"},
+  "max_tokens": 512
+}
+```
+
+Parse `message.content` as JSON and validate required fields and types. Test a few samples before depending on strict structure. Some models may include explanatory text.
+
+## Complete a tool call in your application
+
+Use `minimax-chat` and Python requests. Keep the complete assistant message and return a matching `tool_call_id` for every call. This example only reads local sample stock.
+
+```python
+import json, os, requests
+
+messages = [{"role":"user","content":"Use stock to check item A12."}]
+tools = [{"type":"function","function":{
+    "name":"stock","description":"Read local stock",
+    "parameters":{"type":"object","properties":{"sku":{"type":"string"}},"required":["sku"]}
+}}]
+def chat():
+    r = requests.post("https://api.getinfinityblue.com/v1/chat/completions",
+        headers={"Authorization":"Bearer " + os.environ["INB_API_KEY"]},
+        json={"model":"MiniMax-M4","messages":messages,"tools":tools}, timeout=120)
+    r.raise_for_status()
+    return r.json()["choices"][0]["message"]
+
+for turn in range(3):
+    msg = chat()
+    if not msg.get("tool_calls"):
+        print(msg.get("content"))
+        break
+    messages.append(msg)
+    for call in msg["tool_calls"]:
+        fn = call["function"]
+        args = json.loads(fn["arguments"])
+        if fn["name"] != "stock" or not isinstance(args.get("sku"), str):
+            raise ValueError("Unexpected tool or arguments")
+        result = {"stock":{"A12":7}.get(args["sku"])}
+        messages.append({"role":"tool","tool_call_id":call["id"],
+                         "content":json.dumps(result)})
+else:
+    raise RuntimeError("Tool call limit reached")
+```
+
+The model proposes a call. Your app verifies arguments, checks access and runs the function. Confirm actions such as writes or payments and prevent duplicate execution on retries.
+
+## Tested parameter combinations
+
+These checks describe the sample requests and observable results. Return to a minimal request if several changes lead to a 400. A model may accept a setting and still use its default behavior.
+
+| Request | Observations |
+| --- | --- |
+| GPT Chat | All 11 working IDs returned short answers with `max_completion_tokens=256` alone. They also returned text for `temperature=0.6` with `top_p=0.9`. The exception was `gpt-5.6-terra`. |
+| DeepSeek and GLM Chat | All five returned text without a `reasoning_content` field in the sample using `thinking.type=disabled`. |
+| Kimi Chat | All four accepted `top_p=0.95` with `temperature=0.6` or `1`. Separate implicit-cache requests with `prompt_cache_options.ttl=1h` also succeeded. |
+| MiniMax Chat | All three accepted `temperature=0.6` and `top_p=0.9` together. M3 can include additional text with `response_format.type=json_object`. |
+| Native Gemini | All ten returned an answer with `generationConfig.thinkingConfig.thinkingLevel=LOW`. Skip parts marked `thought=true` before parsing structured text. |
+| Streaming Responses | All 23 working Responses IDs in the selection table produced `response.completed`. The final event differs from Chat. |
+
+### Structured output in native Gemini
+
+Use `gemini-chat-sale` and send this body to `POST /v1beta/models/gemini-3.5-flash-lite:generateContent`. Concatenate ordinary text parts, excluding any thought parts. Validate that `result` is a string.
+
+```json
+{
+  "contents": [{"parts": [{"text": "Return OK in result."}]}],
+  "generationConfig": {
+    "maxOutputTokens": 1024,
+    "responseMimeType": "application/json",
+    "responseSchema": {"type": "OBJECT", "properties": {"result": {"type": "STRING"}}, "required": ["result"]}
+  }
+}
+```

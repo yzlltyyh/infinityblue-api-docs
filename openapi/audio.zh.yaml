@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: InfinityBlue · MiniMax 语音
-  version: 0.3.1
+  version: 2026.12.31
   description: 使用 minimax-audio 分组的 INB 令牌调用语音合成、识别与音色目录。
 servers:
 - url: https://api.getinfinityblue.com
@@ -73,6 +73,9 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/CreatedTask'
+              example:
+                task_id: task_example
+                query_path: /minimax/v1/query/t2a_async_query_v2/task_example
         '400':
           $ref: '#/components/responses/Error400'
         '401':
@@ -115,6 +118,10 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/TaskStatus'
+              example:
+                status: Success
+                task_id: task_example
+                download_path: /v1/tasks/task_example/artifacts/audio/content
         '400':
           $ref: '#/components/responses/Error400'
         '401':
@@ -131,7 +138,7 @@ paths:
         required: true
         schema:
           type: string
-        example: task_EXAMPLE
+        example: task_example
         description: INB 返回的字符串任务号。
   /v1/tasks/{task_id}/artifacts/audio/content:
     get:
@@ -169,7 +176,7 @@ paths:
         required: true
         schema:
           type: string
-        example: task_EXAMPLE
+        example: task_example
         description: INB 返回的字符串任务号。
   /minimax/v1/files/upload:
     post:
@@ -177,14 +184,12 @@ paths:
       - MiniMax Audio
       operationId: minimaxUploadSpeechInput
       summary: 上传配音文稿
-      description: 上传一个 UTF-8 TXT 或含 TXT 的 ZIP，最多 20 MB。将 file.file_id 原样作为 text_file_id 提交。ZIP 合成按 100 万字符预扣；小文稿可直接上传
-        TXT。 详见 [语音接入指南](/zh/guides/minimax-audio).
+      description: 上传一个 UTF-8 TXT 或含 TXT 的 ZIP，最多 20 MB。将 file.file_id 原样作为 text_file_id 提交。ZIP 合成按 100 万字符预扣；小文稿可直接上传 TXT。 详见 [语音接入指南](/zh/guides/minimax-audio).
       x-mint:
         metadata:
           title: 上传配音文稿
           sidebarTitle: 上传配音文稿
-        content: 上传一个 UTF-8 TXT 或含 TXT 的 ZIP，最多 20 MB。将 file.file_id 原样作为 text_file_id 提交。ZIP 合成按 100 万字符预扣；小文稿可直接上传
-          TXT。 详见 [语音接入指南](/zh/guides/minimax-audio).
+        content: 上传一个 UTF-8 TXT 或含 TXT 的 ZIP，最多 20 MB。将 file.file_id 原样作为 text_file_id 提交。ZIP 合成按 100 万字符预扣；小文稿可直接上传 TXT。 详见 [语音接入指南](/zh/guides/minimax-audio).
       responses:
         '200':
           description: 成功
@@ -192,6 +197,10 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/UploadedFile'
+              example:
+                file:
+                  file_id: task_example
+                  purpose: t2a_async_input
         '400':
           $ref: '#/components/responses/Error400'
         '401':
@@ -319,6 +328,9 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Voices'
+              example:
+                system_voice:
+                - voice_id: male-qn-qingse
         '400':
           $ref: '#/components/responses/Error400'
         '401':
@@ -379,24 +391,60 @@ components:
         voice_id:
           type: string
           default: male-qn-qingse
+          description: 从 system_voice 选择系统音色。
         speed:
           type: number
+          minimum: 0.5
+          maximum: 2
+          default: 1
+          description: 语速倍率。
         vol:
           type: number
+          maximum: 10
+          exclusiveMinimum: 0
+          default: 1
+          description: 音量倍率。
         pitch:
           type: integer
+          minimum: -12
+          maximum: 12
+          default: 0
+          description: 音高调整。
+        emotion:
+          type: string
+          example: happy
+          description: 例如 happy，支持程度取决于模型和音色。
+        english_normalization:
+          type: boolean
+          description: 英文数字规范化。
+        latex_read:
+          type: boolean
+          description: 可选公式朗读，先用一小段试听。
     AudioSetting:
       type: object
       properties:
         format:
           type: string
           example: mp3
+          description: 示例为 MP3，其他编码需匹配播放器。
         sample_rate:
           type: integer
-        bitrate:
-          type: integer
+          example: 32000
+          description: 采样率，单位 Hz。
         channel:
           type: integer
+          enum:
+          - 1
+          - 2
+          description: 1 单声道，2 立体声。
+        bitrate:
+          type: integer
+          enum:
+          - 32000
+          - 64000
+          - 128000
+          - 256000
+          description: MP3 比特率，单位 bit/s。
     SyncInput:
       type: object
       properties:
@@ -411,8 +459,17 @@ components:
           $ref: '#/components/schemas/AudioSetting'
         language_boost:
           type: string
+          example: Chinese
+          description: 语种提示，中文可传 Chinese。
         pronunciation_dict:
           type: object
+          properties:
+            tone:
+              type: array
+              items:
+                type: string
+                example: 海风/(hai3)(feng1)
+                description: 按词指定拼音与声调。
         timbre_weights:
           type: array
           items:
@@ -422,10 +479,26 @@ components:
                 type: string
               weight:
                 type: number
+          description: 用系统音色及权重混音。请勿同时指定单独的 voice_id。
         voice_modify:
           type: object
+          properties:
+            pitch:
+              type: integer
+              description: 音高。
+            intensity:
+              type: integer
+              description: 力度。
+            timbre:
+              type: integer
+              description: 音色。
+            sound_effects:
+              type: string
+              description: 可选效果。
+          description: 高级音效支持依音色和模型而异。
         aigc_watermark:
           type: boolean
+          description: 是否添加音频水印。
         stream:
           type: boolean
           enum:
@@ -436,11 +509,14 @@ components:
           - url
         subtitle_enable:
           type: boolean
+          description: 返回 data.subtitle_file 临时地址。
         subtitle_type:
           type: string
+          description: 开启字幕后使用，默认可省略。
       required:
       - model
       - text
+      additionalProperties: false
     AsyncInput:
       type: object
       properties:
@@ -454,8 +530,17 @@ components:
           $ref: '#/components/schemas/AudioSetting'
         language_boost:
           type: string
+          example: Chinese
+          description: 语种提示，中文可传 Chinese。
         pronunciation_dict:
           type: object
+          properties:
+            tone:
+              type: array
+              items:
+                type: string
+                example: 海风/(hai3)(feng1)
+                description: 按词指定拼音与声调。
         timbre_weights:
           type: array
           items:
@@ -465,10 +550,26 @@ components:
                 type: string
               weight:
                 type: number
+          description: 用系统音色及权重混音。请勿同时指定单独的 voice_id。
         voice_modify:
           type: object
+          properties:
+            pitch:
+              type: integer
+              description: 音高。
+            intensity:
+              type: integer
+              description: 力度。
+            timbre:
+              type: integer
+              description: 音色。
+            sound_effects:
+              type: string
+              description: 可选效果。
+          description: 高级音效支持依音色和模型而异。
         aigc_watermark:
           type: boolean
+          description: 是否添加音频水印。
         text_file_id:
           type: string
           description: 本账号上传文稿所取得的 file.file_id。
@@ -479,6 +580,7 @@ components:
         - text
       - required:
         - text_file_id
+      additionalProperties: false
     SyncResult:
       type: object
       properties:
@@ -493,6 +595,10 @@ components:
             subtitle_file:
               type: string
               format: uri
+            status:
+              type: integer
+            ced:
+              type: integer
         extra_info:
           type: object
           properties:
@@ -568,6 +674,8 @@ components:
                 type: string
               speaker:
                 type: string
+              id:
+                type: integer
         n_speakers:
           type: integer
         subtitles:

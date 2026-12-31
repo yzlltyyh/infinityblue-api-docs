@@ -1,34 +1,17 @@
 ---
-title: "首页"
-description: "InfinityBlue API 文档 — OpenAI 兼容的统一模型网关"
+title: "InfinityBlue API"
+description: "从选择模型到拿到第一份结果"
 ---
 
-# InfinityBlue API
-
-使用兼容 OpenAI 的接口调用 GPT、Gemini、DeepSeek、Kimi 和 MiniMax 等模型。将 SDK 的 `base_url` 设为 `https://api.getinfinityblue.com/v1`，再填入对应分组的令牌。
+先选要完成的任务，再用对应分组的 API 令牌发起请求。已有令牌时，用 [列出模型](/zh/quickstart/auth) 检查当前能用的 ID。
 
 <CardGroup cols={2}>
-  <Card title="5 分钟快速上手" icon="rocket" href="/zh/quickstart/auth">
-    申请 Key、发出第一个请求
-  </Card>
-  <Card title="选对模型" icon="microchip" href="/zh/guides/model-selection">
-    对比 Kimi、MiniMax 等模型的用途、速度与成本
-  </Card>
-  <Card title="流式响应" icon="signal-stream" href="/zh/guides/streaming">
-    逐 token 实时渲染，适合聊天 UI
-  </Card>
-  <Card title="多模态输入" icon="image" href="/zh/guides/multimodal-input">
-    在对话中发送图片与 PDF
-  </Card>
+<Card title="发出第一条请求" icon="rocket" href="/zh/quickstart/first-request">用 Kimi 跑通一轮对话，读取正文与用量。</Card>
+<Card title="选择模型" icon="list" href="/zh/guides/model-selection">按用途选型，核对图片输入、工具调用和接口兼容性。</Card>
+<Card title="对话与工具" icon="comments" href="/zh/guides/chat">调整思考、约束 JSON 输出、回填工具结果。</Card>
+<Card title="生成和编辑图片" icon="image" href="/zh/guides/images">上传参考图，把生成结果保存到本地。</Card>
+<Card title="生成视频" icon="video" href="/zh/guides/video">选择时长与画幅，提交任务、查询状态、下载 MP4。</Card>
+<Card title="配音与识别" icon="microphone" href="/zh/guides/minimax-audio">试听系统音色，生成旁白或导出字幕。</Card>
 </CardGroup>
 
-## 一分钟验证
-
-```bash
-curl https://api.getinfinityblue.com/v1/chat/completions \
-  -H "Authorization: Bearer YOUR_API_KEY" \
-  -H "Content-Type: application/json" \
-  -d '{"model":"gpt-5.4","messages":[{"role":"user","content":"你好！"}]}'
-```
-
-遇到问题？参考 [错误处理](/zh/quickstart/errors) 或访问 [getinfinityblue.com](https://getinfinityblue.com)。
+[模型广场与价格](https://api.getinfinityblue.com/pricing) · [计费与分组](/zh/introduction) · [排查错误](/zh/quickstart/errors)

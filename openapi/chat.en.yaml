@@ -75,12 +75,21 @@ paths:
 
           Pass any chat-capable model ID in `model`, for example:
 
+          Use a `kimi-chat` token for Kimi and a `minimax-chat` token for MiniMax M models. Available models depend on the token’s permissions.
+
           | Model ID | Notes |
           | --- | --- |
           | `gpt-5.4` | GPT-5 flagship — top reasoning / coding / agentic, 1M context |
           | `gpt-5.4-mini` | Lightweight, balanced — great for high-volume and fallback |
           | `gemini-3.1-pro-preview` | Gemini flagship — strong multimodal, 1M context |
           | `deepseek-v4-pro` | DeepSeek cost-effective reasoning model |
+          | `kimi-k3.2-flash` | Data extraction, screenshots and test cases |
+          | `kimi-k3.1-pro` | Code review across files and long reports |
+          | `kimi-k3.1-pro-highspeed` | Interactive coding and long replies |
+          | `kimi-k3` | Document comparison and UI debugging |
+          | `MiniMax-M4` | Large refactors and multi-step tool use |
+          | `MiniMax-M3.1-Flash` | Code completion, log classification and screenshot extraction |
+          | `MiniMax-M3` | Long documents and code changes based on screenshots |
 
           See [`GET /v1/models`](/api-reference/models/list-models) or the
           [pricing page](https://api.getinfinityblue.com/pricing) for the full list.
@@ -254,11 +263,20 @@ paths:
         content: |
           ## Models you can use
 
+          Use a `kimi-chat` token for Kimi and a `minimax-chat` token for MiniMax M models. Available models depend on the token’s permissions.
+
           | Model ID | Notes |
           | --- | --- |
           | `gpt-5.4` | GPT-5 flagship — top reasoning / coding / agentic, 1M context |
           | `gpt-5.4-mini` | Lightweight, balanced — great for high-volume and fallback |
           | `deepseek-v4-pro` | DeepSeek cost-effective reasoning model |
+          | `kimi-k3.2-flash` | Data extraction, screenshots and test cases |
+          | `kimi-k3.1-pro` | Code review across files and long reports |
+          | `kimi-k3.1-pro-highspeed` | Interactive coding and long replies |
+          | `kimi-k3` | Document comparison and UI debugging |
+          | `MiniMax-M4` | Large refactors and multi-step tool use |
+          | `MiniMax-M3.1-Flash` | Code completion, log classification and screenshot extraction |
+          | `MiniMax-M3` | Long documents and code changes based on screenshots |
 
           See [`GET /v1/models`](/api-reference/models/list-models) for the full list.
 

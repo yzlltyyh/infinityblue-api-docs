@@ -16,6 +16,10 @@ InfinityBlue API 是一个 **OpenAI 兼容的统一 AI 模型网关**，将主�
 | **OpenAI GPT** | `gpt-5.4`（旗舰）、`gpt-5.4-mini`（高性价比）、`gpt-5.5`、`gpt-5.3-codex`（代码专长） |
 | **Google Gemini** | `gemini-3.1-pro-preview`、`gemini-2.5-pro`、`gemini-2.5-flash`、`gemini-3-flash-preview` |
 | **DeepSeek** | `deepseek-v4-pro`、`deepseek-v4-flash` |
+| **Kimi** | `kimi-k3.2-flash`、`kimi-k3.1-pro`、`kimi-k3.1-pro-highspeed`、`kimi-k3` |
+| **MiniMax** | `MiniMax-M4`、`MiniMax-M3.1-Flash`、`MiniMax-M3` |
+
+创建令牌时，Kimi 系列请选择 **Kimi 对话**（`kimi-chat`），MiniMax M 系列请选择 **MiniMax 对话**（`minimax-chat`）。两组均可使用 `POST /v1/chat/completions` 和 `POST /v1/responses`。
 
 ### 图像模型
 

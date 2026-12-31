@@ -74,6 +74,26 @@ Most production systems optimize a weighted blend of the three. A classification
 | `deepseek-v4-pro` | Multi-step reasoning, planning, hard math | Advanced reasoning; good alternative to heavy frontier models |
 | `deepseek-v4-flash` | Cost-sensitive reasoning tasks | Lighter-weight DeepSeek; faster and cheaper than Pro |
 
+### Kimi and MiniMax chat models
+
+When creating a token, select **Kimi 对话** (`kimi-chat`) for Kimi or **MiniMax 对话** (`minimax-chat`) for the MiniMax M series. Both groups support `POST /v1/chat/completions` and `POST /v1/responses`.
+
+| Model | Best for | Notes |
+| --- | --- | --- |
+| `kimi-k3.2-flash` | Data extraction, screenshots and test cases | Start with `low` for frequent requests |
+| `kimi-k3.1-pro` | Code review across files and long reports | Defaults to `max` reasoning effort |
+| `kimi-k3.1-pro-highspeed` | Interactive coding and long replies | Faster output than the standard Pro model |
+| `kimi-k3` | Document comparison and UI debugging | Supports `low`, `high` and `max` reasoning effort |
+| `MiniMax-M4` | Large refactors and multi-step tool use | Supports parallel tool calls and JSON output |
+| `MiniMax-M3.1-Flash` | Code completion, log classification and screenshot extraction | Adjust reasoning effort to the task |
+| `MiniMax-M3` | Long documents and code changes based on screenshots | Uses input length tiers and supports priority service |
+
+All seven models accept text and images and support tool calls. Kimi has a 1,048,576-token context window and MiniMax has a 1,000,000-token window. The following parameters apply to Chat Completions.
+
+- **Routine requests.** Try `kimi-k3.2-flash` or `MiniMax-M3.1-Flash` with `reasoning_effort` set to `low`. For in-depth reviews, try `kimi-k3.1-pro` or `MiniMax-M4`.
+- **Repeated prompts.** Kimi caches prefixes for five minutes by default. For requests spaced further apart, set `prompt_cache_options` to `{"mode":"implicit","ttl":"1h"}`. Cache writes and reads are billed separately.
+- **MiniMax M3.** Cached tokens count toward the input length. Above 512,000 input tokens, the long-context tier applies to the entire request. Set `service_tier` to `priority` to use priority service.
+
 ## Routing strategies
 
 A single application often needs more than one model. Common patterns:

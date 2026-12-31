@@ -72,12 +72,21 @@ paths:
 
           在 `model` 中传入任意对话类模型 ID，例如：
 
+          调用 Kimi 请选择 `kimi-chat` 分组，调用 MiniMax M 系列请选择 `minimax-chat` 分组。可用模型以当前令牌的权限为准。
+
           | 模型 ID | 说明 |
           | --- | --- |
           | `gpt-5.4` | GPT-5 系列旗舰，顶级推理 / 编码 / Agentic，1M 上下文 |
           | `gpt-5.4-mini` | 轻量均衡版，适合高频调用与兜底 |
           | `gemini-3.1-pro-preview` | Gemini 旗舰，强多模态，1M 上下文 |
           | `deepseek-v4-pro` | DeepSeek 高性价比推理模型 |
+          | `kimi-k3.2-flash` | 批量提取信息、整理截图、生成测试用例 |
+          | `kimi-k3.1-pro` | 跨文件代码审查、分析长报告 |
+          | `kimi-k3.1-pro-highspeed` | 交互式编程、实时返回长答案 |
+          | `kimi-k3` | 比对多份文档、根据截图排查界面问题 |
+          | `MiniMax-M4` | 大型项目重构、多步工具调用 |
+          | `MiniMax-M3.1-Flash` | 代码补全、日志分类、截图信息提取 |
+          | `MiniMax-M3` | 长文档分析、结合截图修改代码 |
 
           完整列表见 [`GET /v1/models`](/zh/api-reference/models/list-models)
           或 [模型价格页](https://api.getinfinityblue.com/pricing)。
@@ -249,11 +258,20 @@ paths:
         content: |
           ## 可填写的模型
 
+          调用 Kimi 请选择 `kimi-chat` 分组，调用 MiniMax M 系列请选择 `minimax-chat` 分组。可用模型以当前令牌的权限为准。
+
           | 模型 ID | 说明 |
           | --- | --- |
           | `gpt-5.4` | GPT-5 系列旗舰，顶级推理 / 编码 / Agentic，1M 上下文 |
           | `gpt-5.4-mini` | 轻量均衡版，适合高频调用与兜底 |
           | `deepseek-v4-pro` | DeepSeek 高性价比推理模型 |
+          | `kimi-k3.2-flash` | 批量提取信息、整理截图、生成测试用例 |
+          | `kimi-k3.1-pro` | 跨文件代码审查、分析长报告 |
+          | `kimi-k3.1-pro-highspeed` | 交互式编程、实时返回长答案 |
+          | `kimi-k3` | 比对多份文档、根据截图排查界面问题 |
+          | `MiniMax-M4` | 大型项目重构、多步工具调用 |
+          | `MiniMax-M3.1-Flash` | 代码补全、日志分类、截图信息提取 |
+          | `MiniMax-M3` | 长文档分析、结合截图修改代码 |
 
           完整列表见 [`GET /v1/models`](/zh/api-reference/models/list-models)。
 

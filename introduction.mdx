@@ -5,7 +5,7 @@ description: "Welcome to InfinityBlue API documentation"
 
 # InfinityBlue API
 
-InfinityBlue is a unified, OpenAI-compatible API gateway. Send a single request format to a single endpoint and reach every major frontier model — GPT, Gemini, DeepSeek — without managing separate provider accounts, keys, or SDKs.
+InfinityBlue provides an OpenAI-compatible API for GPT, Gemini, DeepSeek, Kimi and MiniMax. You can use the same SDK across providers.
 
 ## What you get
 
@@ -58,6 +58,15 @@ The table below is a quick reference. For capability details and pricing see [Mo
 | `gemini-3-flash-preview` | Google | Latest Flash generation |
 | `deepseek-v4-pro` | DeepSeek | Advanced reasoning |
 | `deepseek-v4-flash` | DeepSeek | Lightweight DeepSeek |
+| `kimi-k3.2-flash` | Kimi | Data extraction, screenshots and test cases |
+| `kimi-k3.1-pro` | Kimi | Code review across files and long reports |
+| `kimi-k3.1-pro-highspeed` | Kimi | Interactive coding and long replies |
+| `kimi-k3` | Kimi | Document comparison and UI debugging |
+| `MiniMax-M4` | MiniMax | Large refactors and multi-step tool use |
+| `MiniMax-M3.1-Flash` | MiniMax | Code completion, log classification and screenshot extraction |
+| `MiniMax-M3` | MiniMax | Long documents and code changes based on screenshots |
+
+When creating a token, select **Kimi 对话** (`kimi-chat`) for Kimi or **MiniMax 对话** (`minimax-chat`) for the MiniMax M series. Both groups support `POST /v1/chat/completions` and `POST /v1/responses`.
 
 ### Image generation
 

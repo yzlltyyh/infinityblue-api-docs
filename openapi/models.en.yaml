@@ -63,6 +63,8 @@ paths:
 
           A selection of real model IDs available today (full list is dynamic — use the API):
 
+          Use a `kimi-chat` token for Kimi and a `minimax-chat` token for MiniMax M models. Available models depend on the token’s permissions.
+
           | Model ID | Notes |
           | --- | --- |
           | `gpt-5.4` | GPT-5 flagship — top reasoning / coding / agentic, 1M context |
@@ -70,6 +72,13 @@ paths:
           | `gemini-3.1-pro-preview` | Gemini flagship — strong multimodal, 1M context |
           | `gemini-2.5-pro` | Gemini 2.5 Pro — strong reasoning and coding |
           | `deepseek-v4-pro` | DeepSeek cost-effective reasoning model |
+          | `kimi-k3.2-flash` | Data extraction, screenshots and test cases |
+          | `kimi-k3.1-pro` | Code review across files and long reports |
+          | `kimi-k3.1-pro-highspeed` | Interactive coding and long replies |
+          | `kimi-k3` | Document comparison and UI debugging |
+          | `MiniMax-M4` | Large refactors and multi-step tool use |
+          | `MiniMax-M3.1-Flash` | Code completion, log classification and screenshot extraction |
+          | `MiniMax-M3` | Long documents and code changes based on screenshots |
           | `gpt-image-2` | GPT Image generation model |
           | `doubao-seedance-2-0-260128` | ByteDance Seedance video generation model |
 

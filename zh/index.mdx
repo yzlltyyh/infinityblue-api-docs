@@ -5,14 +5,14 @@ description: "InfinityBlue API 文档 — OpenAI 兼容的统一模型网关"
 
 # InfinityBlue API
 
-一套端点，接入 GPT-5、Gemini、DeepSeek 等全系列模型。完全兼容 OpenAI 协议——把 `base_url` 改为 `api.getinfinityblue.com`，原有代码零修改即可上线。
+使用兼容 OpenAI 的接口调用 GPT、Gemini、DeepSeek、Kimi 和 MiniMax 等模型。将 SDK 的 `base_url` 设为 `https://api.getinfinityblue.com/v1`，再填入对应分组的令牌。
 
 <CardGroup cols={2}>
   <Card title="5 分钟快速上手" icon="rocket" href="/zh/quickstart/auth">
     申请 Key、发出第一个请求
   </Card>
   <Card title="选对模型" icon="microchip" href="/zh/guides/model-selection">
-    GPT-5、Gemini、DeepSeek 场景对照表
+    对比 Kimi、MiniMax 等模型的用途、速度与成本
   </Card>
   <Card title="流式响应" icon="signal-stream" href="/zh/guides/streaming">
     逐 token 实时渲染，适合聊天 UI

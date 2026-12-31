@@ -5,7 +5,7 @@ description: "根据任务场景选对模型"
 
 # 如何选择模型
 
-InfinityBlue 聚合了 GPT-5、Gemini、DeepSeek 等主流模型系列。选择模型时，先回答三个问题：
+选择模型时，可以先考虑任务类型、质量和响应时间。
 
 1. **需要什么能力？**（通用对话、代码、视觉理解、图片生成、视频生成？）
 2. **质量要求？**（旗舰级推理，还是"够用"的高性价比？）
@@ -25,6 +25,13 @@ InfinityBlue 聚合了 GPT-5、Gemini、DeepSeek 等主流模型系列。选择�
 | `gemini-3-flash-preview` | 谷歌新一代轻量模型，极低延迟 | 适合实时交互与高并发场景 |
 | `deepseek-v4-pro` | 推理型任务、中文场景、技术分析 | 推理能力强，中文理解出色 |
 | `deepseek-v4-flash` | 低成本推理，中文高频任务 | deepseek-v4-pro 的轻量版 |
+| `kimi-k3.2-flash` | 批量提取信息、整理截图、生成测试用例 | 高频任务建议从 `low` 开始 |
+| `kimi-k3.1-pro` | 跨文件代码审查、分析长报告 | 可调整推理强度，默认 `max` |
+| `kimi-k3.1-pro-highspeed` | 交互式编程、实时返回长答案 | Pro 高速版，适合对输出速度敏感的任务 |
+| `kimi-k3` | 比对多份文档、根据截图排查界面问题 | 支持 `low`、`high` 和 `max` 三档推理 |
+| `MiniMax-M4` | 大型项目重构、多步工具调用 | 可并行调用工具，支持 JSON 输出 |
+| `MiniMax-M3.1-Flash` | 代码补全、日志分类、截图信息提取 | 可按任务难度调整思考深度 |
+| `MiniMax-M3` | 长文档分析、结合截图修改代码 | 按总输入长度分档，支持优先服务 |
 | `gpt-image-2` | 高质量图片生成 | 基于 OpenAI 图像模型 |
 | `nanobanana` / `nanobanana_2` | 快速图片生成，高性价比 | 轻量图像生成选项 |
 | `nanobanana_pro` | 高质量图片生成，性价比优于 gpt-image-2 | nanobanana 系列旗舰 |
@@ -35,6 +42,16 @@ InfinityBlue 聚合了 GPT-5、Gemini、DeepSeek 等主流模型系列。选择�
 <Note>
   当前价格请前往 [价格页](https://api.getinfinityblue.com/pricing) 查看，价格会定期更新。
 </Note>
+
+## Kimi 和 MiniMax 对话模型
+
+创建令牌时，Kimi 系列请选择 **Kimi 对话**（`kimi-chat`），MiniMax M 系列请选择 **MiniMax 对话**（`minimax-chat`）。两组均可使用 `POST /v1/chat/completions` 和 `POST /v1/responses`。
+
+这 7 个模型均支持文本、图片输入和工具调用。Kimi 的上下文窗口为 1,048,576 Token，MiniMax 为 1,000,000 Token。下面的参数适用于 Chat Completions。
+
+- **日常任务**可选 `kimi-k3.2-flash` 或 `MiniMax-M3.1-Flash`，将 `reasoning_effort` 设为 `low`。需要深入审查代码时，可以换用 `kimi-k3.1-pro` 或 `MiniMax-M4`。
+- **重复使用长提示词**时，Kimi 默认缓存 5 分钟。若请求间隔较长，可将 `prompt_cache_options` 设为 `{"mode":"implicit","ttl":"1h"}`。写入和命中分别计价。
+- **使用 MiniMax M3** 时，缓存命中部分也计入输入长度。总输入超过 512,000 Token 后，整次请求按长上下文档计费。需要优先服务时设置 `service_tier` 为 `priority`。
 
 ## 延迟、成本与能力的权衡
 
